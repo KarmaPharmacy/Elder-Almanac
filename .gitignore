@@ -1,0 +1,30 @@
+# User SavedVariables, local exports, & visual/price caches
+eso_catalog_export/
+**/eso_catalog_export/
+eso_image_cache.json
+AccountCataloger.lua.bak
+SavedVariables/
+PriceTableOnly.zip
+
+# Release & build outputs
+dist/
+**/dist/
+*.zip
+bin/
+**/bin/
+obj/
+**/obj/
+Client/*.exe
+Client/*.exe.config
+Client/*.dll
+Client/*.pdb
+Client/*.xml
+
+# Python / OS artifacts
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.DS_Store
+Thumbs.db

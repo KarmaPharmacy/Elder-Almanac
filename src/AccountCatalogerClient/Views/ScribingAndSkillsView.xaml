@@ -1,0 +1,145 @@
+<UserControl x:Class="AccountCataloger.Client.Views.ScribingAndSkillsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="12,10" Margin="0,0,0,12">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Scribing Grimoires &amp; Scripts" Padding="12,5" Margin="0,0,6,0" Command="{Binding SetScribingSubModeCommand}" CommandParameter="Scribing">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsScribingScriptsMode}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Character Skill Lines" Padding="12,5" Margin="0,0,6,0" Command="{Binding SetScribingSubModeCommand}" CommandParameter="SkillLines">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsScribingSkillLinesMode}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Armory Builds" Padding="12,5" Margin="0,0,12,0" Command="{Binding SetScribingSubModeCommand}" CommandParameter="Armory">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsScribingArmoryMode}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsScribingScriptsMode, Converter={StaticResource BoolToVis}}">
+                        <Button Content="All" Padding="9,5" Margin="0,0,4,0" Command="{Binding SetScribingStatusFilterCommand}" CommandParameter="All">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsScribingFilterAll}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Unlocked" Padding="9,5" Margin="0,0,4,0" Command="{Binding SetScribingStatusFilterCommand}" CommandParameter="Unlocked">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsScribingFilterUnlocked}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Locked" Padding="9,5" Command="{Binding SetScribingStatusFilterCommand}" CommandParameter="Locked">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsScribingFilterLocked}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock Text="{Binding ScribingUnlockedCount, StringFormat=Unlocked: {0}}"
+                           FontSize="12" Foreground="{StaticResource SuccessBrush}" FontWeight="SemiBold"
+                           HorizontalAlignment="Right" VerticalAlignment="Center"
+                           Visibility="{Binding IsScribingScriptsMode, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <DataGrid ItemsSource="{Binding FilteredScribingEntries}" Style="{StaticResource ObsidianDataGridStyle}"
+                      MouseDoubleClick="OnGridDoubleClick"
+                      Visibility="{Binding IsScribingScriptsMode, Converter={StaticResource BoolToVis}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Type" Binding="{Binding EntryType}" Width="125" />
+                    <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.4*" />
+                    <DataGridTextColumn Header="Slot / Skill Line" Binding="{Binding SlotOrSkillLine}" Width="145" />
+                    <DataGridTemplateColumn Header="Status" Width="95">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StatusDisplay}" FontWeight="SemiBold" Foreground="{Binding StatusColor, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Acquire Hint / Effect" Binding="{Binding AcquireHint}" Width="1.8*" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <DataGrid ItemsSource="{Binding FilteredSkillLines}" Style="{StaticResource ObsidianDataGridStyle}"
+                      Visibility="{Binding IsScribingSkillLinesMode, Converter={StaticResource BoolToVis}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Character" Binding="{Binding Character}" Width="150" />
+                    <DataGridTextColumn Header="Category" Binding="{Binding TypeName}" Width="140" />
+                    <DataGridTextColumn Header="Skill Line" Binding="{Binding Name}" Width="1.6*" />
+                    <DataGridTextColumn Header="Rank" Binding="{Binding Rank}" Width="75" />
+                    <DataGridTextColumn Header="Status" Binding="{Binding StatusText}" Width="95" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <DataGrid ItemsSource="{Binding FilteredArmoryBuilds}" Style="{StaticResource ObsidianDataGridStyle}"
+                      Visibility="{Binding IsScribingArmoryMode, Converter={StaticResource BoolToVis}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Character" Binding="{Binding Character}" Width="150" />
+                    <DataGridTextColumn Header="Slot" Binding="{Binding BuildIndex}" Width="60" />
+                    <DataGridTextColumn Header="Build Name" Binding="{Binding Name}" Width="1.2*" />
+                    <DataGridTextColumn Header="Skill Pts" Binding="{Binding SkillPointsSpent}" Width="80" />
+                    <DataGridTextColumn Header="Mundus" Binding="{Binding Mundus}" Width="120" />
+                    <DataGridTextColumn Header="Saved Gear Sets" Binding="{Binding SetsSummary}" Width="1.8*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </Grid>
+</UserControl>

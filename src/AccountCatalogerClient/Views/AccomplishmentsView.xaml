@@ -1,0 +1,180 @@
+<UserControl x:Class="AccountCataloger.Client.Views.AccomplishmentsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+        <StackPanel Margin="0,0,0,24">
+            <!-- Core Progression Cards -->
+            <UniformGrid Columns="4" Margin="0,0,0,14">
+                <Border Style="{StaticResource KpiCardStyle}" Margin="0,0,10,0">
+                    <StackPanel>
+                        <TextBlock Text="ACHIEVEMENT POINTS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding AchievementPointsDisplay}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrassGoldBrightBrush}" Margin="0,6,0,6" />
+                        <Border Height="5" Background="#0C0F14" CornerRadius="3" ClipToBounds="True" Margin="0,0,0,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{Binding AchievementCompletionPercent, Converter={StaticResource PctToStar}}" />
+                                    <ColumnDefinition Width="{Binding AchievementCompletionPercent, Converter={StaticResource PctToStar}, ConverterParameter=Remainder}" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="{StaticResource BrassGoldBrush}" CornerRadius="3" />
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="{Binding AchievementCompletionPercent, StringFormat={}{0:0.0}% earned account-wide}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource KpiCardStyle}" Margin="5,0,5,0">
+                    <StackPanel>
+                        <TextBlock Text="SET COLLECTIONS (STICKERBOOK)" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding SetCompletionDisplay}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" Margin="0,6,0,6" />
+                        <Border Height="5" Background="#0C0F14" CornerRadius="3" ClipToBounds="True" Margin="0,0,0,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{Binding SetCompletionPercent, Converter={StaticResource PctToStar}}" />
+                                    <ColumnDefinition Width="{Binding SetCompletionPercent, Converter={StaticResource PctToStar}, ConverterParameter=Remainder}" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="{StaticResource SuccessBrush}" CornerRadius="3" />
+                            </Grid>
+                        </Border>
+                        <TextBlock FontSize="11" Foreground="{StaticResource TextMutedBrush}">
+                            <Run Text="{Binding SummaryMetrics.CompletedSetsCount, StringFormat={}{0:N0}, Mode=OneWay}" /> / <Run Text="{Binding SummaryMetrics.TotalSetsCount, StringFormat={}{0:N0}, Mode=OneWay}" /> sets completed
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource KpiCardStyle}" Margin="5,0,5,0">
+                    <StackPanel>
+                        <TextBlock Text="LOREBOOKS &amp; EIDETIC" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding LorebooksDisplay}" FontSize="20" FontWeight="Bold" Foreground="#7C9DF2" Margin="0,6,0,6" />
+                        <Border Height="5" Background="#0C0F14" CornerRadius="3" ClipToBounds="True" Margin="0,0,0,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{Binding LorebooksCompletionPercent, Converter={StaticResource PctToStar}}" />
+                                    <ColumnDefinition Width="{Binding LorebooksCompletionPercent, Converter={StaticResource PctToStar}, ConverterParameter=Remainder}" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#7C9DF2" CornerRadius="3" />
+                            </Grid>
+                        </Border>
+                        <TextBlock Text="{Binding LorebooksCompletionPercent, StringFormat={}{0:0.0}% high-water rollup}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource KpiCardStyle}" Margin="10,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="ANTIQUITIES CODEX" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                        <TextBlock Text="{Binding CodexMasteryDisplay}" FontSize="20" FontWeight="Bold" Foreground="#B072FF" Margin="0,6,0,6" />
+                        <Border Height="5" Background="#0C0F14" CornerRadius="3" ClipToBounds="True" Margin="0,0,0,4">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="{Binding CodexCompletionPercent, Converter={StaticResource PctToStar}}" />
+                                    <ColumnDefinition Width="{Binding CodexCompletionPercent, Converter={StaticResource PctToStar}, ConverterParameter=Remainder}" />
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Background="#B072FF" CornerRadius="3" />
+                            </Grid>
+                        </Border>
+                        <TextBlock FontSize="11" Foreground="{StaticResource TextMutedBrush}">
+                            <Run Text="{Binding SummaryMetrics.CodexStartedCount, StringFormat={}{0:N0}, Mode=OneWay}" /> started · <Run Text="{Binding SummaryMetrics.LeadCount, StringFormat={}{0:N0}, Mode=OneWay}" /> active leads
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Secondary Summary -->
+            <UniformGrid Columns="4" Margin="0,0,0,18">
+                <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="0,0,10,0">
+                    <StackPanel>
+                        <TextBlock Text="TOTAL PLAYTIME" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding PlaytimeTotalDisplay}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="5,0,5,0">
+                    <StackPanel>
+                        <TextBlock Text="EARNED TITLES" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding SummaryMetrics.TitleCount, StringFormat={}{0:N0}}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="5,0,5,0">
+                    <StackPanel>
+                        <TextBlock Text="TALES OF TRIBUTE STANDING" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding TributeStandingDisplay}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource BrassGoldBrightBrush}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="10,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="IN-PROGRESS ACHIEVEMENTS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                        <TextBlock Text="{Binding FilteredInProgressAchievements.Count, StringFormat={}{0:N0} partial}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource WarnBrush}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- Partial Achievements & Character Ledger -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.45*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource KpiCardStyle}" Padding="16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <TextBlock Text="NEARLY FINISHED &amp; IN-PROGRESS ACHIEVEMENTS" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <Button Content="Open Full Achievements View →" Style="{StaticResource SubtleGhostButtonStyle}"
+                                    HorizontalAlignment="Right" Padding="8,3" FontSize="11"
+                                    Command="{Binding SelectNavCommand}" CommandParameter="Achievements" />
+                        </Grid>
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding FilteredInProgressAchievements}" Style="{StaticResource ObsidianDataGridStyle}" MaxHeight="440">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Achievement" Binding="{Binding Name}" Width="1.5*" />
+                                <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="110" />
+                                <DataGridTemplateColumn Header="Completion" Width="165" SortMemberPath="Percent">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <Grid Margin="0,0,0,2">
+                                                    <TextBlock Text="{Binding ProgressText}" FontSize="11" Foreground="{StaticResource BrassGoldBrightBrush}" />
+                                                </Grid>
+                                                <Border Height="4" Background="#0C0F14" CornerRadius="2" ClipToBounds="True">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="{Binding Percent, Converter={StaticResource PctToStar}}" />
+                                                            <ColumnDefinition Width="{Binding Percent, Converter={StaticResource PctToStar}, ConverterParameter=Remainder}" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Background="{StaticResource BrassGoldBrush}" CornerRadius="2" />
+                                                    </Grid>
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn Header="Pts" Binding="{Binding Points}" Width="46" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource KpiCardStyle}" Padding="16">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="CHARACTER ACCOMPLISHMENT ROLLUP" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10" />
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding FilteredCharacters}" Style="{StaticResource ObsidianDataGridStyle}" MaxHeight="440">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Character" Binding="{Binding Name}" Width="1.2*" />
+                                <DataGridTextColumn Header="Playtime" Binding="{Binding PlaytimeDisplay}" SortMemberPath="SecondsPlayed" Width="76" />
+                                <DataGridTextColumn Header="Skyshards" Binding="{Binding SkyshardsCollected}" Width="72" />
+                                <DataGridTextColumn Header="Lore" Binding="{Binding LorebooksKnown}" Width="56" />
+                                <DataGridTextColumn Header="Rapport" Binding="{Binding CompanionRapport, StringFormat={}{0:N0}}" Width="64" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

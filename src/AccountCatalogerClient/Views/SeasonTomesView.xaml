@@ -1,0 +1,309 @@
+<UserControl x:Class="AccountCataloger.Client.Views.SeasonTomesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Gold Coast Bazaar & Season Tome Currencies KPI Strip -->
+        <UniformGrid Grid.Row="0" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="GOLD COAST BAZAAR (TRADE BARS)" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding TradeBarsDisplay}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource BrassGoldBrightBrush}" Margin="0,4,0,2" />
+                    <TextBlock Text="Account-wide Bazaar Trade Bars" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="4,0,4,0">
+                <StackPanel>
+                    <TextBlock Text="TOME POINTS &amp; TOKENS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding TomePointsDisplay}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" Margin="0,4,0,2" />
+                    <TextBlock Text="{Binding TomeTokensSubDisplay}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="4,0,4,0">
+                <StackPanel>
+                    <TextBlock Text="ACTIVE SEASON TOME" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding ActiveTomeNameDisplay}" FontSize="15.5" FontWeight="Bold" Foreground="#7C9DF2" TextTrimming="CharacterEllipsis" Margin="0,6,0,3" />
+                    <TextBlock Text="{Binding ActiveTomeMetaDisplay}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="8,0,0,0">
+                <StackPanel>
+                    <TextBlock Text="TOME TIER REWARDS" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding FilteredSeasonTomeRewards.Count, StringFormat={}{0:N0}}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,4,0,2" />
+                    <TextBlock Text="{Binding SeasonTomeRewardsSummaryDisplay}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Row 1: Active Tomes Selector Strip -->
+        <Border Grid.Row="1" Style="{StaticResource KpiCardStyle}" Padding="12,10" Margin="0,0,0,12"
+                Visibility="{Binding HasSeasonTomes, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <TextBlock Text="ACTIVE TAMRIEL TOMES (CLICK TO FILTER)" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <Button Content="{Binding SeasonTomeFilter, StringFormat=Tome: {0} ✕}"
+                            Style="{StaticResource SecondaryDarkButtonStyle}"
+                            Command="{Binding SetSeasonTomeFilterCommand}" CommandParameter="All Tomes"
+                            Padding="8,2" FontSize="10.5" HorizontalAlignment="Right"
+                            Visibility="{Binding IsSeasonTomeFiltered, Converter={StaticResource BoolToVis}}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding FilteredSeasonTomes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Command="{Binding DataContext.SetSeasonTomeFilterCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding Name}"
+                                    Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,10,4">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="TomeCard" Width="280" Background="#121720" BorderBrush="{StaticResource BorderHairlineBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                            <StackPanel>
+                                                <Grid Margin="0,0,0,3">
+                                                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,75,0" />
+                                                    <TextBlock Text="{Binding TimeRemainingText}" FontSize="11" Foreground="{StaticResource BrassGoldBrightBrush}" HorizontalAlignment="Right" />
+                                                </Grid>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding TiersDisplay}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" />
+                                                    <TextBlock Text="{Binding TrackOwnershipDisplay}" FontSize="10.5" Foreground="{Binding AccentColor, Converter={StaticResource HexToBrush}}" HorizontalAlignment="Right" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="TomeCard" Property="Background" Value="#1B2230" />
+                                                <Setter TargetName="TomeCard" Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 2: Featured Tome Rewards Highlights -->
+        <Border Grid.Row="2" Style="{StaticResource KpiCardStyle}" Padding="12,10" Margin="0,0,0,12"
+                Visibility="{Binding HasFeaturedTomeRewards, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="★ FEATURED TOME HIGHLIGHTS" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrassGoldBrightBrush}" Margin="0,0,0,8" />
+                <ScrollViewer MaxHeight="95" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding FilteredFeaturedTomeRewards}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.OpenPreviewCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}"
+                                        Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,8,6">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="FeatBd" Background="#141B27" BorderBrush="{Binding QualityColor, Converter={StaticResource HexToBrush}}" BorderThickness="1" CornerRadius="6" Padding="10,6">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="7" Height="7" Fill="{Binding QualityColor, Converter={StaticResource HexToBrush}}" Margin="0,0,7,0" />
+                                                    <TextBlock Text="{Binding TierDisplay}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource BrassGoldBrightBrush}" Margin="0,0,6,0" />
+                                                    <TextBlock Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding QualityColor, Converter={StaticResource HexToBrush}}" />
+                                                    <TextBlock Text="{Binding TrackDisplay, StringFormat= ({0})}" FontSize="10.5" Foreground="{StaticResource TextMutedBrush}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="FeatBd" Property="Background" Value="#1E2738" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 3: Track & Tier Status Filters -->
+        <Border Grid.Row="3" Style="{StaticResource KpiCardStyle}" Padding="12,9" Margin="0,0,0,12">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="All Tracks" Padding="9,5" Margin="0,0,4,0" Command="{Binding SetSeasonTomeTrackFilterCommand}" CommandParameter="All">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSeasonTomeTrackAll}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Free (Primary)" Padding="9,5" Margin="0,0,4,0" Command="{Binding SetSeasonTomeTrackFilterCommand}" CommandParameter="Primary">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSeasonTomeTrackPrimary}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Premium (Secondary)" Padding="9,5" Margin="0,0,16,0" Command="{Binding SetSeasonTomeTrackFilterCommand}" CommandParameter="Secondary">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSeasonTomeTrackSecondary}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <Button Content="All Tiers" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetSeasonTomeStatusFilterCommand}" CommandParameter="All">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSeasonTomeStatusAll}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Base Tiers" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetSeasonTomeStatusFilterCommand}" CommandParameter="Base">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSeasonTomeStatusBase}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Bonus Tiers" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetSeasonTomeStatusFilterCommand}" CommandParameter="Bonus">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSeasonTomeStatusBonus}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Featured" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetSeasonTomeStatusFilterCommand}" CommandParameter="Featured">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSeasonTomeStatusFeatured}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Claimed" Padding="8,5" Command="{Binding SetSeasonTomeStatusFilterCommand}" CommandParameter="Claimed">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSeasonTomeStatusClaimed}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+
+                <TextBlock Text="Double-click any reward for UESP artwork &amp; details"
+                           FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- Row 4: Season Tome Tier Rewards DataGrid -->
+        <Grid Grid.Row="4">
+            <DataGrid ItemsSource="{Binding FilteredSeasonTomeRewards}"
+                      Style="{StaticResource ObsidianDataGridStyle}"
+                      MouseDoubleClick="OnRewardsGridDoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Tier" Binding="{Binding TierDisplay}" SortMemberPath="Tier" Width="82" />
+                    <DataGridTemplateColumn Header="Track" Width="92" SortMemberPath="Track">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding TrackDisplay}" FontWeight="SemiBold" Foreground="{Binding TrackColor, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Reward Name" Width="2*" SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="{Binding QualityColor, Converter={StaticResource HexToBrush}}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{Binding QualityColor, Converter={StaticResource HexToBrush}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Type" Binding="{Binding RewardType}" Width="125" />
+                    <DataGridTextColumn Header="Qty" Binding="{Binding QuantityDisplay}" SortMemberPath="Quantity" Width="70" />
+                    <DataGridTextColumn Header="Unlock Cost" Binding="{Binding TierCostDisplay}" SortMemberPath="TierCostTp" Width="95" />
+                    <DataGridTextColumn Header="Claim Cost" Binding="{Binding RewardCostDisplay}" SortMemberPath="RewardCost" Width="105" />
+                    <DataGridTemplateColumn Header="Status" Width="115" SortMemberPath="StatusDisplay">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding StatusDisplay}" FontWeight="SemiBold" Foreground="{Binding StatusColor, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Tome" Binding="{Binding TomeName}" Width="1.2*" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <Border Style="{StaticResource KpiCardStyle}" Padding="24" MaxWidth="540" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding ShowSeasonTomesEmptyState, Converter={StaticResource BoolToVis}}">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="NO SEASON TOME REWARDS SCANNED YET" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BrassGoldBrightBrush}" HorizontalAlignment="Center" />
+                    <TextBlock TextWrapping="Wrap" TextAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,0" LineHeight="19">
+                        In Elder Scrolls Online (Update 49+), run /catalog in chat and /reloadui to scan active Tamriel Tome tiers, rewards, Tome Points, and Gold Coast Bazaar Trade Bars.
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

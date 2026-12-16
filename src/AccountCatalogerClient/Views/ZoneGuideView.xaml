@@ -1,0 +1,67 @@
+<UserControl x:Class="AccountCataloger.Client.Views.ZoneGuideView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="12,10" Margin="0,0,0,12">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Zone Guide Completion" Padding="12,5" Margin="0,0,6,0" Command="{Binding SetZoneGuideSubModeCommand}" CommandParameter="ZoneGuide">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsZoneGuideMainMode}" Value="True">
+                                    <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                    <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                    <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="Cadwell's Almanac (Silver &amp; Gold)" Padding="12,5" Command="{Binding SetZoneGuideSubModeCommand}" CommandParameter="Cadwell">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsZoneGuideCadwellMode}" Value="True">
+                                    <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                    <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                    <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <DataGrid ItemsSource="{Binding FilteredZoneCompletions}" Style="{StaticResource ObsidianDataGridStyle}"
+                      Visibility="{Binding IsZoneGuideMainMode, Converter={StaticResource BoolToVis}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Zone" Binding="{Binding ZoneName}" Width="1.5*" />
+                    <DataGridTextColumn Header="Overall" Binding="{Binding OverallDisplay}" SortMemberPath="CompletionPercent" Width="130" />
+                    <DataGridTextColumn Header="Story" Binding="{Binding StoryDisplay}" Width="80" />
+                    <DataGridTextColumn Header="Wayshrines" Binding="{Binding WayshrinesDisplay}" Width="90" />
+                    <DataGridTextColumn Header="Delves" Binding="{Binding DelvesDisplay}" Width="80" />
+                    <DataGridTextColumn Header="Bosses" Binding="{Binding BossesDisplay}" Width="80" />
+                    <DataGridTextColumn Header="Skyshards" Binding="{Binding SkyshardsDisplay}" Width="85" />
+                    <DataGridTextColumn Header="Best Character" Binding="{Binding BestCharacterName}" Width="135" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <DataGrid ItemsSource="{Binding FilteredCadwellZones}" Style="{StaticResource ObsidianDataGridStyle}"
+                      Visibility="{Binding IsZoneGuideCadwellMode, Converter={StaticResource BoolToVis}}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Tier" Binding="{Binding Tier}" Width="95" />
+                    <DataGridTextColumn Header="Zone" Binding="{Binding ZoneName}" Width="1.6*" />
+                    <DataGridTextColumn Header="Objectives" Binding="{Binding ProgressDisplay}" SortMemberPath="Percent" Width="130" />
+                    <DataGridTextColumn Header="Best Character" Binding="{Binding BestCharacterName}" Width="160" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </Grid>
+</UserControl>

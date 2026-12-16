@@ -1,0 +1,379 @@
+<UserControl x:Class="AccountCataloger.Client.Views.GuildStoresView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Row 0: Guild Store KPI Summary Strip -->
+        <UniformGrid Grid.Row="0" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="0,0,8,0">
+                <StackPanel>
+                    <TextBlock Text="ACTIVE LISTED GOLD" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding GuildListingsValueDisplay}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource BrassGoldBrightBrush}" Margin="0,4,0,2" />
+                    <TextBlock Text="{Binding GuildListingsCountDisplay}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="4,0,4,0">
+                <StackPanel>
+                    <TextBlock Text="EST. NET PAYOUT (93%)" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding GuildListingsNetDisplay}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" Margin="0,4,0,2" />
+                    <TextBlock Text="After 7% ESO trading house cut" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="4,0,4,0">
+                <StackPanel>
+                    <TextBlock Text="EXPIRING / EXPIRED (&lt;48H)" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding ExpiringListingsDisplay}" FontSize="20" FontWeight="Bold" Foreground="{StaticResource WarnBrush}" Margin="0,4,0,2" />
+                    <TextBlock Text="Relist candidates needing attention" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource KpiCardStyle}" Padding="14,10" Margin="8,0,0,0">
+                <StackPanel>
+                    <TextBlock Text="UNBOUND SELL QUEUE (TTC)" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" />
+                    <TextBlock Text="{Binding SellQueueTotalDisplay}" FontSize="20" FontWeight="Bold" Foreground="#7C9DF2" Margin="0,4,0,2" />
+                    <TextBlock Text="{Binding FilteredSellQueue.Count, StringFormat={}{0:N0} unbound stacks ready to list}" FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!-- Row 1: Guild Kiosk & Slot Utilization Cards (Click to Filter Guild) -->
+        <Border Grid.Row="1" Style="{StaticResource KpiCardStyle}" Padding="12,10" Margin="0,0,0,12"
+                Visibility="{Binding HasGuildStores, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <Grid Margin="0,0,0,8">
+                    <TextBlock Text="JOINED TRADING GUILDS &amp; KIOSKS (CLICK TO FILTER)" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                    <Button Content="{Binding GuildStoreGuildFilter, StringFormat=Guild: {0} ✕}"
+                            Style="{StaticResource SecondaryDarkButtonStyle}"
+                            Command="{Binding SetGuildStoreGuildFilterCommand}" CommandParameter="All Guilds"
+                            Padding="8,2" FontSize="10.5" HorizontalAlignment="Right"
+                            Visibility="{Binding IsGuildStoreGuildFiltered, Converter={StaticResource BoolToVis}}" />
+                </Grid>
+                <ScrollViewer MaxHeight="135" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding FilteredGuildStores}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Command="{Binding DataContext.SetGuildStoreGuildFilterCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding GuildName}"
+                                        Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,0,10,6">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="GuildCardBd" Width="235" Background="#121720" BorderBrush="{StaticResource BorderHairlineBrush}" BorderThickness="1" CornerRadius="6" Padding="10,8">
+                                                <StackPanel>
+                                                    <Grid Margin="0,0,0,4">
+                                                        <TextBlock Text="{Binding GuildName}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,54,0" />
+                                                        <TextBlock Text="{Binding SlotsDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BrassGoldBrightBrush}" HorizontalAlignment="Right" />
+                                                    </Grid>
+                                                    <Border Height="5" Background="#0C0F14" CornerRadius="3" ClipToBounds="True" Margin="0,0,0,5">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="{Binding SlotFillPercent, Converter={StaticResource PctToStar}}" />
+                                                                <ColumnDefinition Width="{Binding SlotFillPercent, Converter={StaticResource PctToStar}, ConverterParameter=Remainder}" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <Border Grid.Column="0" Background="{StaticResource BrassGoldBrush}" CornerRadius="3" />
+                                                        </Grid>
+                                                    </Border>
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding KioskDisplay}" FontSize="10.5" Foreground="{Binding AccentColor, Converter={StaticResource HexToBrush}}" TextTrimming="CharacterEllipsis" Margin="0,0,80,0" />
+                                                        <TextBlock Text="{Binding TotalListedDisplay}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="GuildCardBd" Property="Background" Value="#1B2230" />
+                                                    <Setter TargetName="GuildCardBd" Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+
+        <!-- Row 2: Sub-Mode Switch & Diagnostic Filter Bar -->
+        <Border Grid.Row="2" Style="{StaticResource KpiCardStyle}" Padding="12,9" Margin="0,0,0,12">
+            <Grid>
+                <!-- Left: Active Listings vs Sell Queue Sub-Mode -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Active Listings" Padding="11,5" Margin="0,0,6,0"
+                            Command="{Binding SetGuildStoresSubModeCommand}" CommandParameter="Listings">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsGuildStoresListingsMode}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Sell Queue (Unbound)" Padding="11,5" Margin="0,0,16,0"
+                            Command="{Binding SetGuildStoresSubModeCommand}" CommandParameter="SellQueue">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsGuildStoresSellQueueMode}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+
+                    <!-- Diagnostic Pills for Active Listings -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsGuildStoresListingsMode, Converter={StaticResource BoolToVis}}">
+                        <Button Content="All" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetGuildStoreStatusFilterCommand}" CommandParameter="All">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGuildStoreFilterAll}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Competitive" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetGuildStoreStatusFilterCommand}" CommandParameter="Competitive">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGuildStoreFilterCompetitive}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Underpriced" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetGuildStoreStatusFilterCommand}" CommandParameter="Underpriced">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGuildStoreFilterUnderpriced}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Overpriced" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetGuildStoreStatusFilterCommand}" CommandParameter="Overpriced">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGuildStoreFilterOverpriced}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Expiring (&lt;48h)" Padding="8,5" Command="{Binding SetGuildStoreStatusFilterCommand}" CommandParameter="Expiring">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsGuildStoreFilterExpiring}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Category Pills for Sell Queue -->
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsGuildStoresSellQueueMode, Converter={StaticResource BoolToVis}}">
+                        <Button Content="All Unbound" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetSellQueueFilterCommand}" CommandParameter="All">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSellQueueFilterAll}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="10k+ Value" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetSellQueueFilterCommand}" CommandParameter="HighValue">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSellQueueFilterHighValue}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Craft Bag Mats" Padding="8,5" Margin="0,0,4,0" Command="{Binding SetSellQueueFilterCommand}" CommandParameter="Materials">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSellQueueFilterMaterials}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Motifs &amp; Plans" Padding="8,5" Command="{Binding SetSellQueueFilterCommand}" CommandParameter="MotifsPlans">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSellQueueFilterMotifsPlans}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                            <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                            <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="Double-click any row for UESP artwork &amp; market dossier"
+                           FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <!-- Row 3: Tables Container -->
+        <Grid Grid.Row="3">
+            <!-- Active Guild Listings Table -->
+            <DataGrid ItemsSource="{Binding FilteredGuildListings}"
+                      Style="{StaticResource ObsidianDataGridStyle}"
+                      MouseDoubleClick="OnDataGridDoubleClick"
+                      Visibility="{Binding IsGuildStoresListingsMode, Converter={StaticResource BoolToVis}}">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Listed Item" Width="2*" SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="{Binding QualityColor, Converter={StaticResource HexToBrush}}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{Binding QualityColor, Converter={StaticResource HexToBrush}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Guild" Binding="{Binding GuildName}" Width="145" />
+                    <DataGridTextColumn Header="Qty" Binding="{Binding StackCount, StringFormat={}{0:N0}}" Width="55" />
+                    <DataGridTextColumn Header="Listed Unit" Binding="{Binding UnitPriceDisplay}" SortMemberPath="UnitPrice" Width="95" />
+                    <DataGridTextColumn Header="Listed Total" Binding="{Binding TotalPriceDisplay}" SortMemberPath="TotalPrice" Width="105" />
+                    <DataGridTextColumn Header="Est Net (93%)" Binding="{Binding EstimatedNetDisplay}" SortMemberPath="EstimatedNetGold" Width="105" />
+                    <DataGridTextColumn Header="TTC Suggested" Binding="{Binding TtcRefDisplay}" SortMemberPath="TtcRefUnit" Width="100" />
+                    <DataGridTemplateColumn Header="vs Market" Width="115" SortMemberPath="PriceStatus">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding PriceStatus}" FontWeight="SemiBold" Foreground="{Binding PriceStatusColor, Converter={StaticResource HexToBrush}}" Margin="0,0,5,0" />
+                                    <TextBlock Text="{Binding PriceDeltaDisplay}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Expires" Width="92" SortMemberPath="HoursRemaining">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding TimeRemainingText}" FontWeight="SemiBold" Foreground="{Binding UrgencyColor, Converter={StaticResource HexToBrush}}" VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="" Width="62">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="Hide" Style="{StaticResource SubtleGhostButtonStyle}" Padding="6,2" FontSize="11"
+                                        Click="OnHideItemButtonClick" Tag="{Binding}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Empty state -->
+            <Border Style="{StaticResource KpiCardStyle}" Padding="24" MaxWidth="540" VerticalAlignment="Center" HorizontalAlignment="Center"
+                    Visibility="{Binding ShowGuildListingsEmptyState, Converter={StaticResource BoolToVis}}">
+                <StackPanel HorizontalAlignment="Center">
+                    <TextBlock Text="NO GUILD STORE LISTINGS SCANNED YET" FontSize="13" FontWeight="Bold" Foreground="{StaticResource BrassGoldBrightBrush}" HorizontalAlignment="Center" />
+                    <TextBlock TextWrapping="Wrap" TextAlignment="Center" FontSize="12.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,14" LineHeight="19">
+                        In Elder Scrolls Online, visit any Banker or Guild Trader to sync your active listings for each guild, then /reloadui. You can also browse your unbound personal items ready to list right now.
+                    </TextBlock>
+                    <Button Content="Switch to Sell Queue (Unbound Items)"
+                            Style="{StaticResource PrimaryGoldButtonStyle}"
+                            Command="{Binding SetGuildStoresSubModeCommand}" CommandParameter="SellQueue"
+                            Padding="14,7" />
+                </StackPanel>
+            </Border>
+
+            <!-- Unbound Sell Queue Table -->
+            <DataGrid ItemsSource="{Binding FilteredSellQueue}"
+                      Style="{StaticResource ObsidianDataGridStyle}"
+                      MouseDoubleClick="OnDataGridDoubleClick"
+                      Visibility="{Binding IsGuildStoresSellQueueMode, Converter={StaticResource BoolToVis}}">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Unbound Item" Width="2*" SortMemberPath="Name">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="{Binding QualityColor, Converter={StaticResource HexToBrush}}" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Foreground="{Binding QualityColor, Converter={StaticResource HexToBrush}}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="120" />
+                    <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="165" />
+                    <DataGridTextColumn Header="Qty" Binding="{Binding Count, StringFormat={}{0:N0}}" Width="62" />
+                    <DataGridTextColumn Header="TTC Unit" Binding="{Binding TtcPriceLabel}" SortMemberPath="TtcUnitPrice" Width="95" />
+                    <DataGridTextColumn Header="Suggested Total" Binding="{Binding TtcTotalLabel}" SortMemberPath="TtcTotalPrice" Width="110" />
+                    <DataGridTextColumn Header="Est Net (93%)" Binding="{Binding EstimatedNetLabel}" SortMemberPath="EstimatedNetTotal" Width="105" />
+                    <DataGridTextColumn Header="Trend" Binding="{Binding TtcTrendLabel}" SortMemberPath="TtcTrendPct" Width="70" />
+                    <DataGridTextColumn Header="Market" Binding="{Binding TtcListingsCount, StringFormat={}{0:N0}}" Width="70" />
+                    <DataGridTemplateColumn Header="" Width="82">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="Copy TTC" Style="{StaticResource SecondaryDarkButtonStyle}" Padding="6,2" FontSize="10.5"
+                                        Click="OnCopyTtcUnitPriceClick" Tag="{Binding}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,171 @@
+<UserControl x:Class="AccountCataloger.Client.Views.StickerbookAndLoreView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <!-- Set Collections (Stickerbook) -->
+        <Grid Visibility="{Binding SelectedNavKey, Converter={StaticResource StrEqualsVis}, ConverterParameter=Sets}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="10" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="10" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="14">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="SET COLLECTIONS (STICKERBOOK): " FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SetCompletionDisplay}" FontSize="16" FontWeight="Bold" Foreground="{StaticResource BrassGoldBrightBrush}" Margin="6,0,12,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SetCompletionPercent, StringFormat=({0:0.0}%)}" FontSize="13" Foreground="{StaticResource SuccessBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextMutedBrush}">
+                        <Run Text="{Binding SummaryMetrics.CompletedSetsCount, StringFormat={}{0:N0}, Mode=OneWay}" /> / <Run Text="{Binding SummaryMetrics.TotalSetsCount, StringFormat={}{0:N0}, Mode=OneWay}" /> complete sets
+                    </TextBlock>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="2">
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="All Sets" Padding="10,5" Margin="0,0,6,0"
+                            Command="{Binding SetCollectionStatusFilterCommand}" CommandParameter="All">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSetFilterAll}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Complete" Padding="10,5" Margin="0,0,6,0"
+                            Command="{Binding SetCollectionStatusFilterCommand}" CommandParameter="Complete">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSetFilterComplete}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="In Progress" Padding="10,5"
+                            Command="{Binding SetCollectionStatusFilterCommand}" CommandParameter="InProgress">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSetFilterInProgress}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+                <TextBlock Text="Double-click a set or click Bonuses to inspect set bonuses"
+                           FontSize="11.5" Foreground="{StaticResource TextMutedBrush}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <DataGrid Grid.Row="4" ItemsSource="{Binding FilteredSets}" Style="{StaticResource ObsidianDataGridStyle}"
+                      MouseDoubleClick="OnSetsGridDoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Item Set Name" Binding="{Binding Name}" Width="1.7*" />
+                    <DataGridTextColumn Header="Category / Source" Binding="{Binding Category}" Width="1.4*" />
+                    <DataGridTextColumn Header="Pieces" Binding="{Binding ProgressText}" SortMemberPath="UnlockedPieces" Width="90" />
+                    <DataGridTemplateColumn Header="Stickerbook Completion" Width="165" SortMemberPath="CompletionPercent">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="48" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Height="6" Background="#0C0F14" CornerRadius="3" ClipToBounds="True" VerticalAlignment="Center">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{Binding CompletionPercent, Converter={StaticResource PctToStar}}" />
+                                                <ColumnDefinition Width="{Binding CompletionPercent, Converter={StaticResource PctToStar}, ConverterParameter=Remainder}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Background="{StaticResource SuccessBrush}" CornerRadius="3" />
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding CompletionPercent, StringFormat={}{0:0.0}%}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Complete" Binding="{Binding IsComplete}" Width="75" />
+                    <DataGridTextColumn Header="Reconstruct Cost" Binding="{Binding ReconstructCostDisplay}" SortMemberPath="ReconstructCost" Width="115" />
+                    <DataGridTemplateColumn Header="Bonuses" Width="95">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="Bonuses" Style="{StaticResource SecondaryDarkButtonStyle}" Padding="8,2" FontSize="11"
+                                        Click="OnViewSetBonusesClick" Tag="{Binding}" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <!-- Lorebooks & Eidetic Memory (High-Water Account Rollup) -->
+        <Grid Visibility="{Binding SelectedNavKey, Converter={StaticResource StrEqualsVis}, ConverterParameter=Lorebooks}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="12" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="14">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="LOREBOOKS &amp; EIDETIC MEMORY: " FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding LorebooksDisplay}" FontSize="16" FontWeight="Bold" Foreground="#7C9DF2" Margin="6,0,12,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding LorebooksCompletionPercent, StringFormat=({0:0.0}%)}" FontSize="13" Foreground="{StaticResource BrassGoldBrightBrush}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="Computed using MAX progress per collection across all scanned characters" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11.5" Foreground="{StaticResource TextMutedBrush}" />
+                </Grid>
+            </Border>
+
+            <DataGrid Grid.Row="2" ItemsSource="{Binding FilteredLorebooks}" Style="{StaticResource ObsidianDataGridStyle}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Library Category" Binding="{Binding Category}" Width="1.2*" />
+                    <DataGridTextColumn Header="Collection" Binding="{Binding Name}" Width="1.6*" />
+                    <DataGridTextColumn Header="Books" Binding="{Binding ProgressText}" SortMemberPath="KnownCount" Width="95" />
+                    <DataGridTemplateColumn Header="Progress" Width="170" SortMemberPath="CompletionPercent">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Grid VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="48" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Height="6" Background="#0C0F14" CornerRadius="3" ClipToBounds="True" VerticalAlignment="Center">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="{Binding CompletionPercent, Converter={StaticResource PctToStar}}" />
+                                                <ColumnDefinition Width="{Binding CompletionPercent, Converter={StaticResource PctToStar}, ConverterParameter=Remainder}" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0" Background="#7C9DF2" CornerRadius="3" />
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding CompletionPercent, StringFormat={}{0:0.0}%}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Highest Character" Binding="{Binding BestCharacterName}" Width="1.2*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+    </Grid>
+</UserControl>

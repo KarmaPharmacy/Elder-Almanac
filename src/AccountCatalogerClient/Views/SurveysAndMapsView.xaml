@@ -1,0 +1,99 @@
+<UserControl x:Class="AccountCataloger.Client.Views.SurveysAndMapsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Style="{StaticResource KpiCardStyle}" Padding="12,10" Margin="0,0,0,12">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="All" Padding="10,5" Margin="0,0,4,0" Command="{Binding SetSurveyTypeFilterCommand}" CommandParameter="All">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSurveyFilterAll}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Crafting Surveys" Padding="10,5" Margin="0,0,4,0" Command="{Binding SetSurveyTypeFilterCommand}" CommandParameter="Survey">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSurveyFilterSurvey}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="Treasure Maps" Padding="10,5" Margin="0,0,12,0" Command="{Binding SetSurveyTypeFilterCommand}" CommandParameter="Treasure Map">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsSurveyFilterMap}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                        <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                        <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Content="{Binding SurveyZoneFilter, StringFormat=Zone: {0} ✕}"
+                            Style="{StaticResource SecondaryDarkButtonStyle}" Padding="8,4"
+                            Command="{Binding SetSurveyZoneFilterCommand}" CommandParameter="All Zones"
+                            Visibility="{Binding IsSurveyZoneFiltered, Converter={StaticResource BoolToVis}}" />
+                </StackPanel>
+                <TextBlock Text="{Binding SurveysTotalUnitsDisplay, StringFormat=Total: {0} reports / maps}"
+                           FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrassGoldBrightBrush}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource KpiCardStyle}" Padding="10,8" Margin="0,0,0,12">
+            <ItemsControl ItemsSource="{Binding SurveyZoneCounts}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Command="{Binding DataContext.SetSurveyZoneFilterCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding Label}"
+                                Cursor="Hand" Margin="0,2,6,2" Padding="10,4"
+                                Style="{StaticResource SecondaryDarkButtonStyle}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Margin="0,0,6,0" />
+                                <TextBlock Text="{Binding ValueDisplay}" Foreground="{StaticResource BrassGoldBrightBrush}" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <DataGrid Grid.Row="2" ItemsSource="{Binding FilteredSurveysAndMaps}" Style="{StaticResource ObsidianDataGridStyle}"
+                  MouseDoubleClick="OnGridDoubleClick">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Zone" Binding="{Binding Zone}" Width="140" />
+                <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="150" />
+                <DataGridTextColumn Header="Item Name" Binding="{Binding Name}" Width="1.6*" />
+                <DataGridTextColumn Header="Location" Binding="{Binding Location}" Width="180" />
+                <DataGridTextColumn Header="Qty" Binding="{Binding Count, StringFormat={}{0:N0}}" Width="65" />
+                <DataGridTextColumn Header="TTC Total" Binding="{Binding TtcTotalLabel}" SortMemberPath="TtcTotalPrice" Width="105" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </Grid>
+</UserControl>
