@@ -1,4 +1,4 @@
-AccountCataloger = {
+local AccountCataloger = {
     name = "AccountCataloger",
     version = 1,
 }
@@ -71,12 +71,13 @@ local function ScanBag(bagId)
             local itemLink = GetItemLink(bagId, slotId)
             if itemLink and itemLink ~= "" then
                 local itemType, specType = GetItemLinkItemType(itemLink)
-                local catName = zo_strformat("<<1>>", GetString("SI_ITEMTYPE", itemType) or "Crafting Material")
+                local catName = zo_strformat("<<1>>", GetString("SI_ITEMTYPE", itemType))
+                if catName == "" then catName = "Crafting Material" end
                 table.insert(items, {
                     name = zo_strformat("<<1>>", GetItemName(bagId, slotId)),
                     link = itemLink,
                     count = GetSlotStackSize(bagId, slotId),
-                    quality = GetItemDisplayQuality and GetItemDisplayQuality(bagId, slotId) or 1,
+                    quality = GetItemDisplayQuality(bagId, slotId),
                     id = GetItemId(bagId, slotId),
                     itemType = itemType,
                     specializedItemType = specType,
@@ -106,7 +107,8 @@ local function ScanBag(bagId)
                 if itemLink and itemLink ~= "" then
                     local itemType, specType = GetItemLinkItemType(itemLink)
                     local equipType = GetItemLinkEquipType(itemLink)
-                    local catName = zo_strformat("<<1>>", GetString("SI_ITEMTYPE", itemType) or "Other")
+                    local catName = zo_strformat("<<1>>", GetString("SI_ITEMTYPE", itemType))
+                    if catName == "" then catName = "Other" end
                     local count = GetSlotStackSize(bagId, slotId)
                     if not count or count == 0 then
                         if GetGuildBankItemInfo then
@@ -134,13 +136,14 @@ local function ScanBag(bagId)
         end
     end
 
-    local bagSize = GetBagSize(bagId) or 0
+    local bagSize = GetBagSize(bagId)
     for slotIndex = 0, bagSize - 1 do
         local itemLink = GetItemLink(bagId, slotIndex)
         if itemLink and itemLink ~= "" then
             local itemType, specType = GetItemLinkItemType(itemLink)
             local equipType = GetItemLinkEquipType(itemLink)
-            local catName = zo_strformat("<<1>>", GetString("SI_ITEMTYPE", itemType) or "Other")
+            local catName = zo_strformat("<<1>>", GetString("SI_ITEMTYPE", itemType))
+            if catName == "" then catName = "Other" end
             table.insert(items, {
                 name = zo_strformat("<<1>>", GetItemName(bagId, slotIndex)),
                 link = itemLink,
@@ -164,7 +167,7 @@ local function ScanBuildAndSets()
     local sets = {}
     local bars = { front = {}, back = {} }
 
-    local bagSize = GetBagSize(BAG_WORN) or 0
+    local bagSize = GetBagSize(BAG_WORN)
     for slotIndex = 0, bagSize - 1 do
         local itemLink = GetItemLink(BAG_WORN, slotIndex)
         if itemLink and itemLink ~= "" then
@@ -264,7 +267,7 @@ local function ScanCraftingTraits()
             researching = {},
         }
 
-        local numLines = GetNumSmithingResearchLines(craftType) or 0
+        local numLines = GetNumSmithingResearchLines(craftType)
         for lineIndex = 1, numLines do
             local lineName, _, numTraits = GetSmithingResearchLineInfo(craftType, lineIndex)
             local formattedLineName = zo_strformat("<<1>>", lineName)
@@ -301,135 +304,130 @@ end
 local function ScanMotifs()
     local motifs = {}
 
-    -- Safely execute motif scanning with pcall so no client variation can crash the addon
-    pcall(function()
-        -- 1. Native Lore Library Scanner (Official per-character crafting motif journal)
-        if GetNumLoreCategories and GetLoreCategoryInfo and GetLoreCollectionInfo and GetLoreBookInfo then
-            local numLoreCats = GetNumLoreCategories() or 0
-            for catIndex = 1, numLoreCats do
-                local catName, numCollections = GetLoreCategoryInfo(catIndex)
-                local lowerCat = string.lower(catName or "")
+    -- 1. Native Lore Library Scanner (Official per-character crafting motif journal)
+    local numLoreCats = GetNumLoreCategories()
+    for catIndex = 1, numLoreCats do
+        local catName, numCollections = GetLoreCategoryInfo(catIndex)
+        local lowerCat = string.lower(catName or "")
 
-                -- Matches "Crafting Motifs" across English, French, German, Spanish, Russian, Japanese
-                if string.find(lowerCat, "motif") or string.find(lowerCat, "style") or string.find(lowerCat, "craft") or string.find(lowerCat, "artisanat") or string.find(lowerCat, "handwerk") or string.find(lowerCat, "estilo") then
-                    for colIndex = 1, (numCollections or 0) do
-                        local colName, _, knownBooks, totalBooks = GetLoreCollectionInfo(catIndex, colIndex)
-                        if colName and totalBooks and totalBooks > 0 then
-                            local styleName = zo_strformat("<<1>>", colName)
-                            local knownChapters = {}
-                            local count = 0
+        -- Matches "Crafting Motifs" across English, French, German, Spanish, Russian, Japanese
+        if string.find(lowerCat, "motif") or string.find(lowerCat, "style") or string.find(lowerCat, "craft") or string.find(lowerCat, "artisanat") or string.find(lowerCat, "handwerk") or string.find(lowerCat, "estilo") then
+            for colIndex = 1, (numCollections or 0) do
+                local colName, _, knownBooks, totalBooks = GetLoreCollectionInfo(catIndex, colIndex)
+                if colName and totalBooks and totalBooks > 0 then
+                    local styleName = zo_strformat("<<1>>", colName)
+                    local knownChapters = {}
+                    local count = 0
 
-                            for bookIndex = 1, totalBooks do
-                                local title, _, known = GetLoreBookInfo(catIndex, colIndex, bookIndex)
-                                if known then
-                                    count = count + 1
-                                    table.insert(knownChapters, zo_strformat("<<1>>", title or ("Chapter " .. tostring(bookIndex))))
-                                end
-                            end
-
-                            if knownBooks and knownBooks > count then
-                                count = knownBooks
-                            end
-
-                            if count > 0 then
-                                motifs[colIndex] = {
-                                    name = styleName,
-                                    knownCount = count,
-                                    totalChapters = totalBooks,
-                                    complete = (count >= totalBooks),
-                                    chapters = (count >= totalBooks) and "ALL" or knownChapters,
-                                }
-                            end
+                    for bookIndex = 1, totalBooks do
+                        local title, _, known = GetLoreBookInfo(catIndex, colIndex, bookIndex)
+                        if known then
+                            count = count + 1
+                            table.insert(knownChapters, zo_strformat("<<1>>", title or ("Chapter " .. tostring(bookIndex))))
                         end
+                    end
+
+                    if knownBooks and knownBooks > count then
+                        count = knownBooks
+                    end
+
+                    if count > 0 then
+                        motifs[colIndex] = {
+                            name = styleName,
+                            knownCount = count,
+                            totalChapters = totalBooks,
+                            complete = (count >= totalBooks),
+                            chapters = (count >= totalBooks) and "ALL" or knownChapters,
+                        }
                     end
                 end
             end
         end
+    end
 
-        -- 2. Fallback: Style Master Achievements (if Eidetic Memory is not unlocked on this character)
-        if next(motifs) == nil and GetNumAchievementCategories and GetAchievementCategoryInfo and GetAchievementId then
-            local numAchCats = GetNumAchievementCategories() or 0
-            for achCatIdx = 1, numAchCats do
-                local achCatName, numSubCats, numAchs = GetAchievementCategoryInfo(achCatIdx)
-                local lowerAchCat = string.lower(achCatName or "")
-                if string.find(lowerAchCat, "craft") or string.find(lowerAchCat, "style") or string.find(lowerAchCat, "artisanat") or string.find(lowerAchCat, "handwerk") then
-                    local function CheckAchievementList(subIdx, count)
-                        for aIdx = 1, (count or 0) do
-                            local aId = GetAchievementId(achCatIdx, subIdx, aIdx)
-                            if aId and aId > 0 then
-                                local aName, _, _, _, aCompleted = GetAchievementInfo(aId)
-                                local lowerAName = string.lower(aName or "")
-                                if string.find(lowerAName, "style master") or string.find(lowerAName, "motif") then
-                                    local numCriteria = GetAchievementNumCriteria(aId) or 0
-                                    if numCriteria > 0 then
-                                        local styleName = zo_strformat("<<1>>", aName)
-                                        styleName = string.gsub(styleName, " Style Master", "")
-                                        styleName = string.gsub(styleName, " Master", "")
-                                        local knownChapters = {}
-                                        local knownCount = 0
-                                        for cIdx = 1, numCriteria do
-                                            local critDesc, numComp, numReq = GetAchievementCriterion(aId, cIdx)
-                                            if numComp and numReq and numComp >= numReq then
-                                                knownCount = knownCount + 1
-                                                table.insert(knownChapters, zo_strformat("<<1>>", critDesc or ("Chapter " .. tostring(cIdx))))
-                                            end
+    -- 2. Fallback: Style Master Achievements (if Eidetic Memory is not unlocked on this character)
+    if next(motifs) == nil then
+        local numAchCats = GetNumAchievementCategories()
+        for achCatIdx = 1, numAchCats do
+            local achCatName, numSubCats, numAchs = GetAchievementCategoryInfo(achCatIdx)
+            local lowerAchCat = string.lower(achCatName or "")
+            if string.find(lowerAchCat, "craft") or string.find(lowerAchCat, "style") or string.find(lowerAchCat, "artisanat") or string.find(lowerAchCat, "handwerk") then
+                local function CheckAchievementList(subIdx, count)
+                    for aIdx = 1, (count or 0) do
+                        local aId = GetAchievementId(achCatIdx, subIdx, aIdx)
+                        if aId and aId > 0 then
+                            local aName, _, _, _, aCompleted = GetAchievementInfo(aId)
+                            local lowerAName = string.lower(aName or "")
+                            if string.find(lowerAName, "style master") or string.find(lowerAName, "motif") then
+                                local numCriteria = GetAchievementNumCriteria(aId)
+                                if numCriteria > 0 then
+                                    local styleName = zo_strformat("<<1>>", aName)
+                                    styleName = string.gsub(styleName, " Style Master", "")
+                                    styleName = string.gsub(styleName, " Master", "")
+                                    local knownChapters = {}
+                                    local knownCount = 0
+                                    for cIdx = 1, numCriteria do
+                                        local critDesc, numComp, numReq = GetAchievementCriterion(aId, cIdx)
+                                        if numComp and numReq and numComp >= numReq then
+                                            knownCount = knownCount + 1
+                                            table.insert(knownChapters, zo_strformat("<<1>>", critDesc or ("Chapter " .. tostring(cIdx))))
                                         end
-                                        if aCompleted then
-                                            knownCount = numCriteria
-                                        end
-                                        if knownCount > 0 then
-                                            motifs[aId] = {
-                                                name = styleName,
-                                                knownCount = knownCount,
-                                                totalChapters = numCriteria,
-                                                complete = (knownCount >= numCriteria),
-                                                chapters = (knownCount >= numCriteria) and "ALL" or knownChapters,
-                                            }
-                                        end
+                                    end
+                                    if aCompleted then
+                                        knownCount = numCriteria
+                                    end
+                                    if knownCount > 0 then
+                                        motifs[aId] = {
+                                            name = styleName,
+                                            knownCount = knownCount,
+                                            totalChapters = numCriteria,
+                                            complete = (knownCount >= numCriteria),
+                                            chapters = (knownCount >= numCriteria) and "ALL" or knownChapters,
+                                        }
                                     end
                                 end
                             end
                         end
                     end
+                end
 
-                    CheckAchievementList(nil, numAchs or 0)
-                    for sIdx = 1, (numSubCats or 0) do
-                        local _, sNumAchs = GetAchievementSubCategoryInfo(achCatIdx, sIdx)
-                        CheckAchievementList(sIdx, sNumAchs or 0)
-                    end
+                CheckAchievementList(nil, numAchs or 0)
+                for sIdx = 1, (numSubCats or 0) do
+                    local _, sNumAchs = GetAchievementSubCategoryInfo(achCatIdx, sIdx)
+                    CheckAchievementList(sIdx, sNumAchs or 0)
                 end
             end
         end
+    end
 
-        -- 3. Third Fallback: LibCharacterKnowledge (if loaded by another addon)
-        if next(motifs) == nil and LibCharacterKnowledge and LibCharacterKnowledge.GetMotifKnowledgeForCharacter then
-            local charId = GetCurrentCharacterId()
-            local numStyles = GetNumValidItemStyles and GetNumValidItemStyles() or 0
-            for i = 1, numStyles do
-                local styleId = GetValidItemStyleId(i)
-                local styleName = zo_strformat("<<1>>", GetItemStyleName(styleId))
-                local knownChapters = {}
-                local count = 0
-                for chapter = 1, 14 do
-                    local status = LibCharacterKnowledge.GetMotifKnowledgeForCharacter(charId, styleId, chapter)
-                    if status == LibCharacterKnowledge.KNOWLEDGE_KNOWN then
-                        count = count + 1
-                        local chName = zo_strformat("<<1>>", GetString("SI_ITEMSTYLECHAPTER", chapter))
-                        table.insert(knownChapters, chName)
-                    end
-                end
-                if count > 0 then
-                    motifs[styleId] = {
-                        name = styleName,
-                        knownCount = count,
-                        totalChapters = 14,
-                        complete = (count >= 14),
-                        chapters = (count >= 14) and "ALL" or knownChapters,
-                    }
+    -- 3. Third Fallback: LibCharacterKnowledge (if loaded by another addon)
+    if next(motifs) == nil and LibCharacterKnowledge and LibCharacterKnowledge.GetMotifKnowledgeForCharacter then
+        local charId = GetCurrentCharacterId()
+        local numStyles = GetNumValidItemStyles()
+        for i = 1, numStyles do
+            local styleId = GetValidItemStyleId(i)
+            local styleName = zo_strformat("<<1>>", GetItemStyleName(styleId))
+            local knownChapters = {}
+            local count = 0
+            for chapter = 1, 14 do
+                local status = LibCharacterKnowledge.GetMotifKnowledgeForCharacter(charId, styleId, chapter)
+                if status == LibCharacterKnowledge.KNOWLEDGE_KNOWN then
+                    count = count + 1
+                    local chName = zo_strformat("<<1>>", GetString("SI_ITEMSTYLECHAPTER", chapter))
+                    table.insert(knownChapters, chName)
                 end
             end
+            if count > 0 then
+                motifs[styleId] = {
+                    name = styleName,
+                    knownCount = count,
+                    totalChapters = 14,
+                    complete = (count >= 14),
+                    chapters = (count >= 14) and "ALL" or knownChapters,
+                }
+            end
         end
-    end)
+    end
 
     return motifs
 end
@@ -440,7 +438,7 @@ local function ScanRecipes()
         provisioning = {},
     }
 
-    local numLists = GetNumRecipeLists() or 0
+    local numLists = GetNumRecipeLists()
     for listIndex = 1, numLists do
         local listName, numRecipes = GetRecipeListInfo(listIndex)
         local formattedCategory = zo_strformat("<<1>>", listName)
@@ -458,7 +456,7 @@ local function ScanRecipes()
                 if craftType == CRAFTING_TYPE_PROVISIONING then
                     table.insert(knownRecipes.provisioning, entry)
                 else
-                    entry.station = zo_strformat("<<1>>", GetCraftingSkillName(craftType) or "")
+                    entry.station = zo_strformat("<<1>>", GetCraftingSkillName(craftType))
                     table.insert(knownRecipes.furnishings, entry)
                 end
             end
@@ -515,24 +513,18 @@ local function ScanMundusStone()
 end
 
 local function ScanActiveCompanion()
-    if GetActiveCompanionDefId then
-        local defId = GetActiveCompanionDefId()
-        if defId and defId > 0 then
-            local name = (GetCompanionName and zo_strformat("<<1>>", GetCompanionName(defId))) or "Companion"
-            local level = (GetCompanionLevel and GetCompanionLevel(defId)) or 1
-            local rapport = 0
-            pcall(function()
-                if GetActiveCompanionRapport then
-                    rapport = GetActiveCompanionRapport() or 0
-                end
-            end)
-            return {
-                id = defId,
-                name = name,
-                level = level,
-                rapport = rapport,
-            }
-        end
+    local defId = GetActiveCompanionDefId()
+    if defId > 0 then
+        local name = zo_strformat("<<1>>", GetCompanionName(defId))
+        if name == "" then name = "Companion" end
+        local level = GetCompanionLevel(defId)
+        local rapport = GetActiveCompanionRapport()
+        return {
+            id = defId,
+            name = name,
+            level = level,
+            rapport = rapport,
+        }
     end
     return nil
 end
@@ -542,36 +534,33 @@ local function ScanLorebooks()
     local totalKnown = 0
     local totalBooksAll = 0
 
-    pcall(function()
-        if not (GetNumLoreCategories and GetLoreCategoryInfo and GetLoreCollectionInfo) then return end
-        local numCats = GetNumLoreCategories() or 0
-        for catIndex = 1, numCats do
-            local catName, numCollections = GetLoreCategoryInfo(catIndex)
-            local cleanCat = zo_strformat("<<1>>", catName or "")
-            local lowerCat = string.lower(cleanCat)
-            local isMotifCategory = (string.find(lowerCat, "motif") or string.find(lowerCat, "artisanat") or string.find(lowerCat, "handwerk") or string.find(lowerCat, "estilo"))
-                and not (string.find(lowerCat, "shalidor") or string.find(lowerCat, "eidetic"))
+    local numCats = GetNumLoreCategories()
+    for catIndex = 1, numCats do
+        local catName, numCollections = GetLoreCategoryInfo(catIndex)
+        local cleanCat = zo_strformat("<<1>>", catName or "")
+        local lowerCat = string.lower(cleanCat)
+        local isMotifCategory = (string.find(lowerCat, "motif") or string.find(lowerCat, "artisanat") or string.find(lowerCat, "handwerk") or string.find(lowerCat, "estilo"))
+            and not (string.find(lowerCat, "shalidor") or string.find(lowerCat, "eidetic"))
 
-            if not isMotifCategory then
-                for colIndex = 1, (numCollections or 0) do
-                    local colName, _, knownBooks, totalBooks = GetLoreCollectionInfo(catIndex, colIndex)
-                    local cleanCol = zo_strformat("<<1>>", colName or "")
-                    local known = tonumber(knownBooks) or 0
-                    local total = tonumber(totalBooks) or 0
-                    if cleanCol ~= "" and total > 0 then
-                        totalKnown = totalKnown + known
-                        totalBooksAll = totalBooksAll + total
-                        table.insert(collections, {
-                            category = cleanCat,
-                            name = cleanCol,
-                            known = known,
-                            total = total,
-                        })
-                    end
+        if not isMotifCategory then
+            for colIndex = 1, (numCollections or 0) do
+                local colName, _, knownBooks, totalBooks = GetLoreCollectionInfo(catIndex, colIndex)
+                local cleanCol = zo_strformat("<<1>>", colName or "")
+                local known = tonumber(knownBooks) or 0
+                local total = tonumber(totalBooks) or 0
+                if cleanCol ~= "" and total > 0 then
+                    totalKnown = totalKnown + known
+                    totalBooksAll = totalBooksAll + total
+                    table.insert(collections, {
+                        category = cleanCat,
+                        name = cleanCol,
+                        known = known,
+                        total = total,
+                    })
                 end
             end
         end
-    end)
+    end
 
     return {
         knownTotal = totalKnown,
@@ -582,223 +571,184 @@ end
 
 local function ScanAllSkillLines()
     local lines = {}
-    pcall(function()
-        local minType = SKILL_TYPE_ITERATION_BEGIN or 1
-        local maxType = SKILL_TYPE_ITERATION_END or 8
-        for sType = minType, maxType do
-            local typeName = (GetString and GetString("SI_SKILLTYPE", sType)) or ("Type " .. tostring(sType))
-            local numLines = (GetNumSkillLines and GetNumSkillLines(sType)) or 0
-            for idx = 1, numLines do
-                local name, rank, _, skillLineId, advised, _, active, discovered = GetSkillLineInfo(sType, idx)
-                local cleanName = zo_strformat("<<1>>", name or "")
-                local r = tonumber(rank) or 0
-                if cleanName ~= "" and (discovered == true or r > 0 or active == true) then
-                    table.insert(lines, {
-                        typeId = sType,
-                        typeName = zo_strformat("<<1>>", typeName),
-                        skillLineId = tonumber(skillLineId) or 0,
-                        name = cleanName,
-                        rank = r,
-                        active = active == true,
-                        discovered = discovered == true,
-                        advised = advised == true,
-                    })
-                end
+    for sType = SKILL_TYPE_ITERATION_BEGIN, SKILL_TYPE_ITERATION_END do
+        local typeName = GetString("SI_SKILLTYPE", sType)
+        local numLines = GetNumSkillLines(sType)
+        for idx = 1, numLines do
+            local name, rank, _, skillLineId, advised, _, active, discovered = GetSkillLineInfo(sType, idx)
+            local cleanName = zo_strformat("<<1>>", name or "")
+            local r = tonumber(rank) or 0
+            if cleanName ~= "" and (discovered == true or r > 0 or active == true) then
+                table.insert(lines, {
+                    typeId = sType,
+                    typeName = zo_strformat("<<1>>", typeName),
+                    skillLineId = tonumber(skillLineId) or 0,
+                    name = cleanName,
+                    rank = r,
+                    active = active == true,
+                    discovered = discovered == true,
+                    advised = advised == true,
+                })
             end
         end
-    end)
+    end
     return lines
 end
 
 local function ScanArmoryBuilds()
     local builds = {}
-    pcall(function()
-        if not GetNumUnlockedArmoryBuilds or not GetArmoryBuildName then return end
-        local numBuilds = GetNumUnlockedArmoryBuilds() or 0
-        for bIdx = 1, numBuilds do
-            local bName = zo_strformat("<<1>>", GetArmoryBuildName(bIdx) or "")
-            local skillPts = (GetArmoryBuildSkillsTotalSpentPoints and GetArmoryBuildSkillsTotalSpentPoints(bIdx)) or 0
-            local primaryMundusId = (GetArmoryBuildPrimaryMundusStone and GetArmoryBuildPrimaryMundusStone(bIdx)) or 0
-            local secondaryMundusId = (GetArmoryBuildSecondaryMundusStone and GetArmoryBuildSecondaryMundusStone(bIdx)) or 0
-            local curseType = (GetArmoryBuildCurseType and GetArmoryBuildCurseType(bIdx)) or 0
+    local numBuilds = GetNumUnlockedArmoryBuilds()
+    for bIdx = 1, numBuilds do
+        local bName = zo_strformat("<<1>>", GetArmoryBuildName(bIdx))
+        local skillPts = GetArmoryBuildSkillsTotalSpentPoints(bIdx)
+        local primaryMundusId = GetArmoryBuildPrimaryMundusStone(bIdx)
+        local secondaryMundusId = GetArmoryBuildSecondaryMundusStone(bIdx)
+        local curseType = GetArmoryBuildCurseType(bIdx)
 
-            local setsMap = {}
-            local equipCount = 0
-            if GetArmoryBuildEquipSlotInfo and EQUIP_SLOT_ITERATION_BEGIN and EQUIP_SLOT_ITERATION_END then
-                for eqSlot = EQUIP_SLOT_ITERATION_BEGIN, EQUIP_SLOT_ITERATION_END do
-                    local slotState, bagId, slotIndex = GetArmoryBuildEquipSlotInfo(bIdx, eqSlot)
-                    if bagId and slotIndex and GetItemLink then
-                        local link = GetItemLink(bagId, slotIndex)
-                        if link and link ~= "" then
-                            equipCount = equipCount + 1
-                            if GetItemLinkSetInfo then
-                                local hasSet, setName, _, _, maxEquipped = GetItemLinkSetInfo(link, false)
-                                if hasSet and setName and setName ~= "" then
-                                    local cleanSet = zo_strformat("<<1>>", setName)
-                                    local entry = setsMap[cleanSet]
-                                    if entry then
-                                        entry.count = entry.count + 1
-                                    else
-                                        setsMap[cleanSet] = { name = cleanSet, count = 1, max = maxEquipped or 5 }
-                                    end
-                                end
-                            end
+        local setsMap = {}
+        local equipCount = 0
+        for eqSlot = EQUIP_SLOT_ITERATION_BEGIN, EQUIP_SLOT_ITERATION_END do
+            local _, bagId, slotIndex = GetArmoryBuildEquipSlotInfo(bIdx, eqSlot)
+            if bagId and slotIndex then
+                local link = GetItemLink(bagId, slotIndex)
+                if link ~= "" then
+                    equipCount = equipCount + 1
+                    local hasSet, setName, _, _, maxEquipped = GetItemLinkSetInfo(link, false)
+                    if hasSet and setName and setName ~= "" then
+                        local cleanSet = zo_strformat("<<1>>", setName)
+                        local entry = setsMap[cleanSet]
+                        if entry then
+                            entry.count = entry.count + 1
+                        else
+                            setsMap[cleanSet] = { name = cleanSet, count = 1, max = maxEquipped or 5 }
                         end
                     end
                 end
             end
-
-            local setsList = {}
-            for _, sv in pairs(setsMap) do
-                table.insert(setsList, sv)
-            end
-
-            local mundusText = ""
-            if primaryMundusId and primaryMundusId > 0 and GetString then
-                mundusText = zo_strformat("<<1>>", GetString("SI_MUNDUSSTONE", primaryMundusId) or "")
-            end
-            if secondaryMundusId and secondaryMundusId > 0 and GetString then
-                local m2 = zo_strformat("<<1>>", GetString("SI_MUNDUSSTONE", secondaryMundusId) or "")
-                if m2 ~= "" then
-                    mundusText = (mundusText ~= "") and (mundusText .. " + " .. m2) or m2
-                end
-            end
-
-            table.insert(builds, {
-                index = bIdx,
-                name = (bName ~= "") and bName or ("Build " .. tostring(bIdx)),
-                skillPointsSpent = skillPts,
-                mundus = mundusText,
-                curseType = tonumber(curseType) or 0,
-                equippedCount = equipCount,
-                sets = setsList,
-            })
         end
-    end)
+
+        local setsList = {}
+        for _, sv in pairs(setsMap) do
+            table.insert(setsList, sv)
+        end
+
+        local mundusText = ""
+        if primaryMundusId > 0 then
+            mundusText = zo_strformat("<<1>>", GetString("SI_MUNDUSSTONE", primaryMundusId))
+        end
+        if secondaryMundusId > 0 then
+            local m2 = zo_strformat("<<1>>", GetString("SI_MUNDUSSTONE", secondaryMundusId))
+            if m2 ~= "" then
+                mundusText = (mundusText ~= "") and (mundusText .. " + " .. m2) or m2
+            end
+        end
+
+        table.insert(builds, {
+            index = bIdx,
+            name = (bName ~= "") and bName or ("Build " .. tostring(bIdx)),
+            skillPointsSpent = skillPts,
+            mundus = mundusText,
+            curseType = tonumber(curseType) or 0,
+            equippedCount = equipCount,
+            sets = setsList,
+        })
+    end
     return builds
 end
 
 local function ScanPvpAndEnlightenment()
-    local pvp = {}
-    pcall(function()
-        local assignedId = (GetAssignedCampaignId and GetAssignedCampaignId()) or 0
-        local guestId = (GetGuestCampaignId and GetGuestCampaignId()) or 0
-        local cName = (assignedId > 0 and GetCampaignName) and zo_strformat("<<1>>", GetCampaignName(assignedId) or "") or ""
-        local tier, nextProg, nextTot = 0, 0, 0
-        if assignedId > 0 and GetPlayerCampaignRewardTierInfo then
-            tier, nextProg, nextTot = GetPlayerCampaignRewardTierInfo(assignedId)
-        end
-        local secsLeft = (assignedId > 0 and GetSecondsUntilCampaignEnd) and (GetSecondsUntilCampaignEnd(assignedId) or 0) or 0
-        pvp = {
-            assignedCampaignId = assignedId,
-            assignedCampaignName = cName,
-            guestCampaignId = guestId,
-            rewardTier = tonumber(tier) or 0,
-            nextTierProgress = tonumber(nextProg) or 0,
-            nextTierTotal = tonumber(nextTot) or 0,
-            secondsUntilEnd = tonumber(secsLeft) or 0,
-        }
-    end)
-
-    local enlightened = 0
-    pcall(function()
-        if GetEnlightenedPool then
-            enlightened = GetEnlightenedPool() or 0
-        end
-    end)
-
+    local assignedId = GetAssignedCampaignId()
+    local guestId = GetGuestCampaignId()
+    local cName = (assignedId > 0) and zo_strformat("<<1>>", GetCampaignName(assignedId)) or ""
+    local tier, nextProg, nextTot = 0, 0, 0
+    if assignedId > 0 then
+        tier, nextProg, nextTot = GetPlayerCampaignRewardTierInfo(assignedId)
+    end
+    local secsLeft = 0
+    if assignedId > 0 then
+        secsLeft = GetSecondsUntilCampaignEnd(assignedId)
+    end
+    local pvp = {
+        assignedCampaignId = assignedId,
+        assignedCampaignName = cName,
+        guestCampaignId = guestId,
+        rewardTier = tonumber(tier) or 0,
+        nextTierProgress = tonumber(nextProg) or 0,
+        nextTierTotal = tonumber(nextTot) or 0,
+        secondsUntilEnd = tonumber(secsLeft) or 0,
+    }
+    local enlightened = GetEnlightenedPool()
     return pvp, enlightened
 end
 
 local function ScanZoneCompletion()
     local zones = {}
-    pcall(function()
-        if not ZONE_STORIES_MANAGER or not ZONE_STORIES_MANAGER.ZoneListIterator then return end
-        if not GetNumZoneActivitiesForZoneCompletionType or not GetNumCompletedZoneActivitiesForZoneCompletionType then return end
+    local function readPair(zoneId, compType)
+        local done = GetNumCompletedZoneActivitiesForZoneCompletionType(zoneId, compType)
+        local total = GetNumZoneActivitiesForZoneCompletionType(zoneId, compType)
+        return tonumber(done) or 0, tonumber(total) or 0
+    end
 
-        local function readPair(zoneId, compType)
-            if not compType then return 0, 0 end
-            local done = GetNumCompletedZoneActivitiesForZoneCompletionType(zoneId, compType) or 0
-            local total = GetNumZoneActivitiesForZoneCompletionType(zoneId, compType) or 0
-            return tonumber(done) or 0, tonumber(total) or 0
-        end
+    for zoneId in ZONE_STORIES_MANAGER:ZoneListIterator() do
+        if zoneId and zoneId > 0 then
+            local zName = zo_strformat("<<1>>", GetZoneNameById(zoneId))
+            local sD, sT = readPair(zoneId, ZONE_COMPLETION_TYPE_PRIORITY_QUESTS)
+            local wD, wT = readPair(zoneId, ZONE_COMPLETION_TYPE_WAYSHRINES)
+            local dD, dT = readPair(zoneId, ZONE_COMPLETION_TYPE_DELVES)
+            local pD, pT = readPair(zoneId, ZONE_COMPLETION_TYPE_PUBLIC_DUNGEONS)
+            local eD, eT = readPair(zoneId, ZONE_COMPLETION_TYPE_WORLD_EVENTS)
+            local bD, bT = readPair(zoneId, ZONE_COMPLETION_TYPE_GROUP_BOSSES)
+            local kD, kT = readPair(zoneId, ZONE_COMPLETION_TYPE_SKYSHARDS)
+            local mD, mT = readPair(zoneId, ZONE_COMPLETION_TYPE_MAGES_GUILD_BOOKS)
 
-        for zoneId in ZONE_STORIES_MANAGER:ZoneListIterator() do
-            if zoneId and zoneId > 0 then
-                local zName = GetZoneNameById and zo_strformat("<<1>>", GetZoneNameById(zoneId) or "") or ("Zone " .. tostring(zoneId))
-                local sD, sT = readPair(zoneId, ZONE_COMPLETION_TYPE_PRIORITY_QUESTS)
-                local wD, wT = readPair(zoneId, ZONE_COMPLETION_TYPE_WAYSHRINES)
-                local dD, dT = readPair(zoneId, ZONE_COMPLETION_TYPE_DELVES)
-                local pD, pT = readPair(zoneId, ZONE_COMPLETION_TYPE_PUBLIC_DUNGEONS)
-                local eD, eT = readPair(zoneId, ZONE_COMPLETION_TYPE_WORLD_EVENTS)
-                local bD, bT = readPair(zoneId, ZONE_COMPLETION_TYPE_GROUP_BOSSES)
-                local kD, kT = readPair(zoneId, ZONE_COMPLETION_TYPE_SKYSHARDS)
-                local mD, mT = readPair(zoneId, ZONE_COMPLETION_TYPE_MAGES_GUILD_BOOKS)
-
-                local anyTotal = sT + wT + dT + pT + eT + bT + kT + mT
-                if zName ~= "" and anyTotal > 0 then
-                    table.insert(zones, {
-                        zoneId = zoneId,
-                        name = zName,
-                        storyDone = sD, storyTotal = sT,
-                        wayshrinesDone = wD, wayshrinesTotal = wT,
-                        delvesDone = dD, delvesTotal = dT,
-                        pubDone = pD, pubTotal = pT,
-                        eventsDone = eD, eventsTotal = eT,
-                        bossesDone = bD, bossesTotal = bT,
-                        skyshardsDone = kD, skyshardsTotal = kT,
-                        booksDone = mD, booksTotal = mT,
-                    })
-                end
+            local anyTotal = sT + wT + dT + pT + eT + bT + kT + mT
+            if zName ~= "" and anyTotal > 0 then
+                table.insert(zones, {
+                    zoneId = zoneId,
+                    name = zName,
+                    storyDone = sD, storyTotal = sT,
+                    wayshrinesDone = wD, wayshrinesTotal = wT,
+                    delvesDone = dD, delvesTotal = dT,
+                    pubDone = pD, pubTotal = pT,
+                    eventsDone = eD, eventsTotal = eT,
+                    bossesDone = bD, bossesTotal = bT,
+                    skyshardsDone = kD, skyshardsTotal = kT,
+                    booksDone = mD, booksTotal = mT,
+                })
             end
         end
-    end)
+    end
     return zones
 end
 
 local function ScanCadwellAlmanac()
-    local level = 0
+    local level = GetCadwellProgressionLevel()
     local zones = {}
-    pcall(function()
-        if GetCadwellProgressionLevel then
-            level = GetCadwellProgressionLevel() or 0
-        end
-        if not CADWELL_PROGRESSION_LEVEL_SILVER or not CADWELL_PROGRESSION_LEVEL_GOLD or not GetNumZonesForCadwellProgressionLevel then
-            return
-        end
-        for progLvl = CADWELL_PROGRESSION_LEVEL_SILVER, CADWELL_PROGRESSION_LEVEL_GOLD do
-            local tierName = (progLvl == CADWELL_PROGRESSION_LEVEL_GOLD) and "Gold" or "Silver"
-            local numZones = GetNumZonesForCadwellProgressionLevel(progLvl) or 0
-            for zi = 1, numZones do
-                local zName = ""
-                if GetCadwellZoneInfo then
-                    zName = zo_strformat("<<1>>", GetCadwellZoneInfo(progLvl, zi) or "")
-                end
-                local done, total = 0, 0
-                local numPOIs = (GetNumCadwellZonePOIs and GetNumCadwellZonePOIs(progLvl, zi)) or nil
-                if GetCadwellZonePOIInfo then
-                    local maxLoop = numPOIs or 30
-                    for pi = 1, maxLoop do
-                        local poiName, _, _, _, discovered, completed = GetCadwellZonePOIInfo(progLvl, zi, pi)
-                        if not poiName or poiName == "" then break end
-                        total = total + 1
-                        if completed or discovered then
-                            -- Note: 'completed' is quest/objective completion
-                            if completed then done = done + 1 end
-                        end
-                    end
-                end
-                if zName ~= "" and total > 0 then
-                    table.insert(zones, {
-                        tier = tierName,
-                        name = zName,
-                        done = done,
-                        total = total,
-                    })
+    for progLvl = CADWELL_PROGRESSION_LEVEL_SILVER, CADWELL_PROGRESSION_LEVEL_GOLD do
+        local tierName = (progLvl == CADWELL_PROGRESSION_LEVEL_GOLD) and "Gold" or "Silver"
+        local numZones = GetNumZonesForCadwellProgressionLevel(progLvl)
+        for zi = 1, numZones do
+            local zName = zo_strformat("<<1>>", GetCadwellZoneInfo(progLvl, zi))
+            local done, total = 0, 0
+            local numPOIs = GetNumCadwellZonePOIs(progLvl, zi)
+            for pi = 1, numPOIs do
+                local poiName, _, _, _, _, completed = GetCadwellZonePOIInfo(progLvl, zi, pi)
+                if not poiName or poiName == "" then break end
+                total = total + 1
+                if completed then
+                    done = done + 1
                 end
             end
+            if zName ~= "" and total > 0 then
+                table.insert(zones, {
+                    tier = tierName,
+                    name = zName,
+                    done = done,
+                    total = total,
+                })
+            end
         end
-    end)
+    end
     return {
         level = level,
         zones = zones,
@@ -812,30 +762,23 @@ local function UpdateCompanionRecordMap(existingCompanions)
             map[k] = v
         end
     end
-    pcall(function()
-        if not GetActiveCompanionDefId then return end
-        local defId = GetActiveCompanionDefId() or 0
-        if defId > 0 then
-            local name = (GetCompanionName and zo_strformat("<<1>>", GetCompanionName(defId))) or "Companion"
-            local colId = (GetCompanionCollectibleId and GetCompanionCollectibleId(defId)) or 0
-            local level, curXp = 1, 0
-            if GetActiveCompanionLevelInfo then
-                level, curXp = GetActiveCompanionLevelInfo()
-            elseif GetCompanionLevel then
-                level = GetCompanionLevel(defId) or 1
-            end
-            local rapport = (GetActiveCompanionRapport and GetActiveCompanionRapport()) or 0
-            map[tostring(defId)] = {
-                id = defId,
-                collectibleId = colId,
-                name = name,
-                level = tonumber(level) or 1,
-                currentXp = tonumber(curXp) or 0,
-                rapport = tonumber(rapport) or 0,
-                lastSeen = GetTimeStamp(),
-            }
-        end
-    end)
+    local defId = GetActiveCompanionDefId()
+    if defId > 0 then
+        local name = zo_strformat("<<1>>", GetCompanionName(defId))
+        if name == "" then name = "Companion" end
+        local colId = GetCompanionCollectibleId(defId)
+        local level, curXp = GetActiveCompanionLevelInfo()
+        local rapport = GetActiveCompanionRapport()
+        map[tostring(defId)] = {
+            id = defId,
+            collectibleId = colId,
+            name = name,
+            level = tonumber(level) or 1,
+            currentXp = tonumber(curXp) or 0,
+            rapport = tonumber(rapport) or 0,
+            lastSeen = GetTimeStamp(),
+        }
+    end
     return map
 end
 
@@ -859,18 +802,12 @@ function AC:CatalogCharacter()
     local avaRank = GetUnitAvARank("player")
     local avaName = (GetAvARankName and zo_strformat("<<1>>", GetAvARankName(GetUnitGender("player"), avaRank))) or ""
 
-    local bagSize = GetBagSize(BAG_BACKPACK) or 0
-    local bagFree = (GetNumBagFreeSlots and GetNumBagFreeSlots(BAG_BACKPACK)) or 0
+    local bagSize = GetBagSize(BAG_BACKPACK)
+    local bagFree = GetNumBagFreeSlots(BAG_BACKPACK)
 
     local companionData = ScanActiveCompanion()
-    local secsPlayed = 0
-    pcall(function()
-        if GetSecondsPlayed then secsPlayed = GetSecondsPlayed() or 0 end
-    end)
-    local rapportVal = (companionData and companionData.rapport) or 0
-    if rapportVal == 0 and GetActiveCompanionRapport then
-        pcall(function() rapportVal = GetActiveCompanionRapport() or 0 end)
-    end
+    local secsPlayed = GetSecondsPlayed()
+    local rapportVal = (companionData and companionData.rapport) or GetActiveCompanionRapport()
 
     local pvpData, enlightenedPool = ScanPvpAndEnlightenment()
     local companionsMap = UpdateCompanionRecordMap(existingChar and existingChar.companions)
@@ -945,8 +882,8 @@ function AC:RefreshCharacterInventory()
         return
     end
 
-    local bagSize = GetBagSize(BAG_BACKPACK) or 0
-    local bagFree = (GetNumBagFreeSlots and GetNumBagFreeSlots(BAG_BACKPACK)) or 0
+    local bagSize = GetBagSize(BAG_BACKPACK)
+    local bagFree = GetNumBagFreeSlots(BAG_BACKPACK)
 
     entry.name = zo_strformat("<<1>>", GetUnitName("player"))
     entry.bagCapacity = {
@@ -963,9 +900,7 @@ function AC:RefreshCharacterInventory()
     entry.build = ScanBuildAndSets()
     entry.worn = ScanBag(BAG_WORN)
     entry.backpack = ScanBag(BAG_BACKPACK)
-    if GetSecondsPlayed then
-        pcall(function() entry.secondsPlayed = GetSecondsPlayed() or entry.secondsPlayed end)
-    end
+    entry.secondsPlayed = GetSecondsPlayed()
     entry.lastSeen = GetTimeStamp()
 end
 
@@ -994,8 +929,8 @@ function AC:CatalogBankAndCurrencies()
     }
 
     local prevBank = self.savedVars.bank or {}
-    local mainBagSize = GetBagSize(BAG_BANK) or 0
-    local esoPlusBagSize = GetBagSize(BAG_SUBSCRIBER_BANK) or 0
+    local mainBagSize = GetBagSize(BAG_BANK)
+    local esoPlusBagSize = GetBagSize(BAG_SUBSCRIBER_BANK)
 
     self.savedVars.bank = {
         mainBank = (mainBagSize > 0) and ScanBag(BAG_BANK) or (prevBank.mainBank or {}),
@@ -1008,11 +943,14 @@ end
 function AC:CatalogHouseChest(bagId, quiet)
     local defaultLabel = HOUSE_CHEST_BAGS[bagId]
     if not defaultLabel then return end
-    if (GetBagSize(bagId) or 0) == 0 then return end
+    if GetBagSize(bagId) == 0 then return end
 
     local collectibleId = GetCollectibleForHouseBankBag(bagId)
-    local customName = (collectibleId and collectibleId > 0) and GetCollectibleNickname(collectibleId) or ""
-    local displayName = (customName and customName ~= "") and customName or defaultLabel
+    local customName = ""
+    if collectibleId > 0 then
+        customName = GetCollectibleNickname(collectibleId)
+    end
+    local displayName = (customName ~= "") and customName or defaultLabel
 
     self.savedVars.houseChests[bagId] = {
         name = displayName,
@@ -1082,16 +1020,15 @@ function AC:CatalogGuildKiosks()
         local guildId = GetGuildId(i)
         if guildId and guildId > 0 then
             seen[guildId] = true
-            local guildName = GetGuildName and zo_strformat("<<1>>", GetGuildName(guildId) or "") or ("Guild " .. tostring(guildId))
-            local memberCount = GetNumGuildMembers and (GetNumGuildMembers(guildId) or 0) or 0
+            local guildName = zo_strformat("<<1>>", GetGuildName(guildId))
+            if guildName == "" then guildName = "Guild " .. tostring(guildId) end
+            local memberCount = GetNumGuildMembers(guildId)
             local kioskName = ""
-            if GetGuildOwnedKioskInfo then
-                local ok, kName = pcall(GetGuildOwnedKioskInfo, guildId)
-                if ok and type(kName) == "string" and kName ~= "" then
-                    kioskName = zo_strformat("<<1>>", kName)
-                end
+            local rawKiosk = GetGuildOwnedKioskInfo(guildId)
+            if type(rawKiosk) == "string" and rawKiosk ~= "" then
+                kioskName = zo_strformat("<<1>>", rawKiosk)
             end
-            local maxSlots = GetMaxTradingHouseListings and (GetMaxTradingHouseListings() or 30) or 30
+            local maxSlots = GetMaxTradingHouseListings()
             self.savedVars.guildRosterInfo[guildId] = {
                 guildId = guildId,
                 guildName = guildName,
@@ -1123,17 +1060,16 @@ function AC:ScanActiveTradingHouseListings(allowEmpty)
         self.savedVars.tradingListings = {}
     end
 
-    local guildName = GetGuildName and zo_strformat("<<1>>", GetGuildName(guildId) or "") or ("Guild " .. tostring(guildId))
+    local guildName = zo_strformat("<<1>>", GetGuildName(guildId))
+    if guildName == "" then guildName = "Guild " .. tostring(guildId) end
     local kioskName = ""
-    if GetGuildOwnedKioskInfo then
-        local ok, kName = pcall(GetGuildOwnedKioskInfo, guildId)
-        if ok and type(kName) == "string" and kName ~= "" then
-            kioskName = zo_strformat("<<1>>", kName)
-        end
+    local rawKiosk = GetGuildOwnedKioskInfo(guildId)
+    if type(rawKiosk) == "string" and rawKiosk ~= "" then
+        kioskName = zo_strformat("<<1>>", rawKiosk)
     end
 
-    local maxSlots = GetMaxTradingHouseListings and (GetMaxTradingHouseListings() or 30) or 30
-    local numListings = GetNumTradingHouseListings() or 0
+    local maxSlots = GetMaxTradingHouseListings()
+    local numListings = GetNumTradingHouseListings()
     if numListings == 0 and not allowEmpty and self.savedVars.tradingListings[guildId] and self.savedVars.tradingListings[guildId].listings and #self.savedVars.tradingListings[guildId].listings > 0 then
         return
     end
@@ -1141,15 +1077,21 @@ function AC:ScanActiveTradingHouseListings(allowEmpty)
     local now = GetTimeStamp()
     local listings = {}
     for idx = 1, numListings do
-        local ok, _, itemName, quality, stackCount, sellerName, timeRemaining, purchasePrice, currencyType, itemUniqueId, purchasePricePerUnit = pcall(GetTradingHouseListingItemInfo, idx)
-        if ok and itemName and itemName ~= "" then
-            local itemLink = (GetTradingHouseListingItemLink and GetTradingHouseListingItemLink(idx)) or ""
-            local itemId = (itemLink ~= "" and GetItemLinkItemId and GetItemLinkItemId(itemLink)) or 0
+        local _, itemName, quality, stackCount, sellerName, timeRemaining, purchasePrice, currencyType, itemUniqueId, purchasePricePerUnit = GetTradingHouseListingItemInfo(idx)
+        if itemName and itemName ~= "" then
+            local itemLink = GetTradingHouseListingItemLink(idx)
+            local itemId = (itemLink ~= "") and GetItemLinkItemId(itemLink) or 0
             local itemType, specType = 0, 0
-            if itemLink ~= "" and GetItemLinkItemType then
+            if itemLink ~= "" then
                 itemType, specType = GetItemLinkItemType(itemLink)
             end
-            local catName = (itemType > 0 and GetString and zo_strformat("<<1>>", GetString("SI_ITEMTYPE", itemType) or "Other")) or "Listed Item"
+            local catName = "Listed Item"
+            if itemType > 0 then
+                local strCat = zo_strformat("<<1>>", GetString("SI_ITEMTYPE", itemType))
+                if strCat ~= "" then
+                    catName = strCat
+                end
+            end
             local qty = (stackCount and stackCount > 0) and stackCount or 1
             local totalPrice = purchasePrice or 0
             local unitPrice = (purchasePricePerUnit and purchasePricePerUnit > 0) and purchasePricePerUnit or math.floor(totalPrice / qty)
@@ -1219,52 +1161,47 @@ function AC:CatalogAntiquitiesCodex()
     local masteredEntries = 0
     local recoveredTotal = 0
 
-    pcall(function()
-        if not GetNextAntiquityId then return end
-        local antiquityId = GetNextAntiquityId(nil)
-        while antiquityId do
-            totalEntries = totalEntries + 1
-            local name = zo_strformat("<<1>>", (GetAntiquityName and GetAntiquityName(antiquityId)) or "")
-            local zoneId = (GetAntiquityZoneId and GetAntiquityZoneId(antiquityId)) or 0
-            local zoneName = (zoneId and zoneId > 0 and GetZoneNameById and zo_strformat("<<1>>", GetZoneNameById(zoneId))) or ""
-            local quality = (GetAntiquityQuality and GetAntiquityQuality(antiquityId)) or 0
-            local difficulty = (GetString and GetString("SI_ANTIQUITYQUALITY", quality)) or ""
+    local antiquityId = GetNextAntiquityId(nil)
+    while antiquityId do
+        totalEntries = totalEntries + 1
+        local name = zo_strformat("<<1>>", GetAntiquityName(antiquityId))
+        local zoneId = GetAntiquityZoneId(antiquityId)
+        local zoneName = (zoneId > 0) and zo_strformat("<<1>>", GetZoneNameById(zoneId)) or ""
+        local quality = GetAntiquityQuality(antiquityId)
+        local difficulty = GetString("SI_ANTIQUITYQUALITY", quality)
 
-            local setName = ""
-            if ANTIQUITY_DATA_MANAGER and ANTIQUITY_DATA_MANAGER.GetAntiquityData then
-                local antData = ANTIQUITY_DATA_MANAGER:GetAntiquityData(antiquityId)
-                local setData = antData and antData.GetAntiquitySetData and antData:GetAntiquitySetData()
-                if setData and setData.GetName then
-                    setName = zo_strformat("<<1>>", setData:GetName() or "")
-                end
-            end
-
-            local recovered = (GetNumAntiquitiesRecovered and GetNumAntiquitiesRecovered(antiquityId)) or 0
-            local loreTotal = (GetNumAntiquityLoreEntries and GetNumAntiquityLoreEntries(antiquityId)) or 0
-            local loreAcquired = (GetNumAntiquityLoreEntriesAcquired and GetNumAntiquityLoreEntriesAcquired(antiquityId)) or 0
-            local hasLead = (DoesAntiquityHaveLead and DoesAntiquityHaveLead(antiquityId)) or false
-
-            if recovered > 0 or loreAcquired > 0 then startedEntries = startedEntries + 1 end
-            if (loreTotal > 0 and loreAcquired >= loreTotal) or (loreTotal == 0 and recovered >= 3) then
-                masteredEntries = masteredEntries + 1
-            end
-            recoveredTotal = recoveredTotal + recovered
-
-            table.insert(codexEntries, {
-                id = antiquityId,
-                name = name,
-                zone = zoneName,
-                difficulty = zo_strformat("<<1>>", difficulty),
-                setName = setName,
-                numRecovered = recovered,
-                loreAcquired = loreAcquired,
-                loreTotal = loreTotal,
-                hasLead = hasLead or nil,
-            })
-
-            antiquityId = GetNextAntiquityId(antiquityId)
+        local setName = ""
+        local antData = ANTIQUITY_DATA_MANAGER:GetAntiquityData(antiquityId)
+        local setData = antData and antData:GetAntiquitySetData()
+        if setData then
+            setName = zo_strformat("<<1>>", setData:GetName())
         end
-    end)
+
+        local recovered = GetNumAntiquitiesRecovered(antiquityId)
+        local loreTotal = GetNumAntiquityLoreEntries(antiquityId)
+        local loreAcquired = GetNumAntiquityLoreEntriesAcquired(antiquityId)
+        local hasLead = DoesAntiquityHaveLead(antiquityId)
+
+        if recovered > 0 or loreAcquired > 0 then startedEntries = startedEntries + 1 end
+        if (loreTotal > 0 and loreAcquired >= loreTotal) or (loreTotal == 0 and recovered >= 3) then
+            masteredEntries = masteredEntries + 1
+        end
+        recoveredTotal = recoveredTotal + recovered
+
+        table.insert(codexEntries, {
+            id = antiquityId,
+            name = name,
+            zone = zoneName,
+            difficulty = zo_strformat("<<1>>", difficulty),
+            setName = setName,
+            numRecovered = recovered,
+            loreAcquired = loreAcquired,
+            loreTotal = loreTotal,
+            hasLead = hasLead or nil,
+        })
+
+        antiquityId = GetNextAntiquityId(antiquityId)
+    end
 
     self.savedVars.antiquityCodex = {
         summary = {
@@ -1307,12 +1244,12 @@ function AC:CatalogSetCollections()
             end
         end
 
-        if setName == "" and GetItemSetName then
-            setName = zo_strformat("<<1>>", GetItemSetName(setId) or "")
+        if setName == "" then
+            setName = zo_strformat("<<1>>", GetItemSetName(setId))
         end
-        if numPieces == 0 and GetNumItemSetCollectionSlots then
-            numPieces = GetNumItemSetCollectionSlots(setId) or 0
-            if numPieces > 0 and GetItemSetCollectionPieceInfo and IsItemSetCollectionPieceUnlocked then
+        if numPieces == 0 then
+            numPieces = GetNumItemSetCollectionSlots(setId)
+            if numPieces > 0 then
                 for p = 1, numPieces do
                     local pieceId = GetItemSetCollectionPieceInfo(setId, p)
                     if pieceId and IsItemSetCollectionPieceUnlocked(pieceId) then
@@ -1330,21 +1267,19 @@ function AC:CatalogSetCollections()
             end
 
             local bonuses = {}
-            if GetItemSetInfo and GetItemSetBonusInfo then
-                local okInfo, hasSet, _, numBonuses = pcall(GetItemSetInfo, setId)
-                if okInfo and hasSet and numBonuses and numBonuses > 0 then
-                    for b = 1, numBonuses do
-                        local okB, piecesReq, bonusDesc, isPerfected = pcall(GetItemSetBonusInfo, setId, b)
-                        if okB and bonusDesc and bonusDesc ~= "" then
-                            local cleanDesc = zo_strformat("<<1>>", bonusDesc)
-                            cleanDesc = string.gsub(cleanDesc, "|c%x%x%x%x%x%x", "")
-                            cleanDesc = string.gsub(cleanDesc, "|r", "")
-                            table.insert(bonuses, {
-                                pieces = piecesReq or 0,
-                                text = cleanDesc,
-                                perfected = isPerfected or nil,
-                            })
-                        end
+            local hasSet, _, numBonuses = GetItemSetInfo(setId)
+            if hasSet and numBonuses and numBonuses > 0 then
+                for b = 1, numBonuses do
+                    local piecesReq, bonusDesc, isPerfected = GetItemSetBonusInfo(setId, b)
+                    if bonusDesc and bonusDesc ~= "" then
+                        local cleanDesc = zo_strformat("<<1>>", bonusDesc)
+                        cleanDesc = string.gsub(cleanDesc, "|c%x%x%x%x%x%x", "")
+                        cleanDesc = string.gsub(cleanDesc, "|r", "")
+                        table.insert(bonuses, {
+                            pieces = piecesReq or 0,
+                            text = cleanDesc,
+                            perfected = isPerfected or nil,
+                        })
                     end
                 end
             end
@@ -1361,24 +1296,19 @@ function AC:CatalogSetCollections()
         end
     end
 
-    pcall(function()
-        local mgr = ITEM_SET_COLLECTIONS_DATA_MANAGER
-        if mgr and mgr.ItemSetCollectionIterator then
-            for setId, setData in mgr:ItemSetCollectionIterator() do
-                RecordSetData(setId, setData)
-            end
-            return
+    local mgr = ITEM_SET_COLLECTIONS_DATA_MANAGER
+    if mgr and mgr.ItemSetCollectionIterator then
+        for setId, setData in mgr:ItemSetCollectionIterator() do
+            RecordSetData(setId, setData)
         end
-
-        if GetNextItemSetCollectionId then
-            local setId = GetNextItemSetCollectionId(nil)
-            while setId do
-                local setData = mgr and mgr.GetItemSetCollectionData and mgr:GetItemSetCollectionData(setId)
-                RecordSetData(setId, setData)
-                setId = GetNextItemSetCollectionId(setId)
-            end
+    else
+        local setId = GetNextItemSetCollectionId(nil)
+        while setId do
+            local setData = mgr and mgr.GetItemSetCollectionData and mgr:GetItemSetCollectionData(setId)
+            RecordSetData(setId, setData)
+            setId = GetNextItemSetCollectionId(setId)
         end
-    end)
+    end
 
     self.savedVars.setCollections = {
         summary = {
@@ -1392,30 +1322,19 @@ function AC:CatalogSetCollections()
 end
 
 function AC:CatalogTribute()
-    local tribute = {
-        clubRank = 0,
-        clubRankName = "",
-        currentXp = 0,
-        nextRankXp = 0,
+    local rank = GetTributePlayerClubRank and GetTributePlayerClubRank() or 0
+    local xp, nextXp = 0, 0
+    if GetTributePlayerExperienceInCurrentClubRank then
+        xp, nextXp = GetTributePlayerExperienceInCurrentClubRank()
+    end
+
+    self.savedVars.tribute = {
+        clubRank = rank,
+        clubRankName = zo_strformat("<<1>>", GetString("SI_TRIBUTECLUBRANK", rank)),
+        currentXp = xp or 0,
+        nextRankXp = nextXp or 0,
         scannedAt = GetTimeStamp(),
     }
-
-    pcall(function()
-        local rank = (GetTributePlayerClubRank and GetTributePlayerClubRank())
-            or (GetTributeClubRank and GetTributeClubRank())
-            or 0
-        tribute.clubRank = rank or 0
-        if rank and GetString then
-            tribute.clubRankName = zo_strformat("<<1>>", GetString("SI_TRIBUTECLUBRANK", rank) or "")
-        end
-        if GetTributePlayerExperienceInCurrentClubRank then
-            local xp, nextXp = GetTributePlayerExperienceInCurrentClubRank()
-            tribute.currentXp = xp or 0
-            tribute.nextRankXp = nextXp or 0
-        end
-    end)
-
-    self.savedVars.tribute = tribute
 end
 
 --------------------------------------------------------------------------------
@@ -1439,8 +1358,8 @@ function AC:CatalogSeasonTomes()
         for _, mName in ipairs(names) do
             local fn = obj[mName]
             if type(fn) == "function" then
-                local ok, val = pcall(fn, obj)
-                if ok and val ~= nil then
+                local val = fn(obj)
+                if val ~= nil then
                     return val == true
                 end
             end
@@ -1453,48 +1372,44 @@ function AC:CatalogSeasonTomes()
         local rTypeName = "Reward"
         local rQuality = 1
 
-        pcall(function()
-            if REWARDS_MANAGER and REWARDS_MANAGER.GetInfoForReward then
-                local info = REWARDS_MANAGER:GetInfoForReward(rewardId, qty)
-                if info then
-                    rName = CleanText(info.formattedName or info.name or "")
-                    if info.displayQuality then rQuality = info.displayQuality end
-                end
-            end
+        local info = REWARDS_MANAGER:GetInfoForReward(rewardId, qty)
+        if info then
+            rName = CleanText(info.formattedName or info.name or "")
+            if info.displayQuality then rQuality = info.displayQuality end
+        end
 
-            local rt = GetRewardType and GetRewardType(rewardId)
-            if rt and GetString then
-                local strType = GetString("SI_REWARDENTRYTYPE", rt)
-                if strType and strType ~= "" then
-                    rTypeName = CleanText(strType)
-                end
+        local rt = GetRewardType(rewardId)
+        if rt then
+            local strType = GetString("SI_REWARDENTRYTYPE", rt)
+            if strType ~= "" then
+                rTypeName = CleanText(strType)
             end
+        end
 
-            if rName == "" and GetChoiceRewardDisplayName then
-                rName = CleanText(GetChoiceRewardDisplayName(rewardId))
+        if rName == "" then
+            rName = CleanText(GetChoiceRewardDisplayName(rewardId))
+        end
+        if rName == "" then
+            local cid = GetCollectibleRewardCollectibleId(rewardId)
+            if cid and cid > 0 then
+                rName = CleanText(GetCollectibleName(cid))
+                rTypeName = "Collectible"
             end
-            if rName == "" and GetCollectibleRewardCollectibleId and GetCollectibleName then
-                local cid = GetCollectibleRewardCollectibleId(rewardId)
-                if cid and cid > 0 then
-                    rName = CleanText(GetCollectibleName(cid))
-                    rTypeName = "Collectible"
-                end
+        end
+        if rName == "" then
+            local curt = GetAddCurrencyRewardInfo(rewardId)
+            if curt and curt > 0 then
+                rName = CleanText(GetCurrencyName(curt, false, false))
+                rTypeName = "Currency"
             end
-            if rName == "" and GetAddCurrencyRewardInfo and GetCurrencyName then
-                local curt = GetAddCurrencyRewardInfo(rewardId)
-                if curt and curt > 0 then
-                    rName = CleanText(GetCurrencyName(curt, false, false))
-                    rTypeName = "Currency"
-                end
+        end
+        if rName == "" then
+            local link = GetItemRewardItemLink(rewardId)
+            if link and link ~= "" then
+                rName = CleanText(GetItemLinkName(link))
+                rTypeName = "Item"
             end
-            if rName == "" and GetItemRewardItemId and GetItemRewardItemLink then
-                local link = GetItemRewardItemLink(rewardId)
-                if link and link ~= "" then
-                    rName = CleanText(GetItemLinkName(link))
-                    rTypeName = "Item"
-                end
-            end
-        end)
+        end
 
         if rName == "" then
             rName = "Reward #" .. tostring(rewardId or 0)
@@ -1502,17 +1417,13 @@ function AC:CatalogSeasonTomes()
         return rName, rTypeName, rQuality
     end
 
-    local okIds, tomeIds = pcall(function()
-        return TAMRIEL_TOMES_MANAGER:GetActiveTomeIds()
-    end)
-    if not okIds or type(tomeIds) ~= "table" then return end
+    local tomeIds = TAMRIEL_TOMES_MANAGER:GetActiveTomeIds()
+    if type(tomeIds) ~= "table" then return end
 
     local scannedTomes = {}
     for _, tomeId in pairs(tomeIds) do
-        pcall(function()
-            local zoTomeData = ZO_TamrielTomeData:New(tomeId)
-            if not zoTomeData then return end
-
+        local zoTomeData = ZO_TamrielTomeData:New(tomeId)
+        if zoTomeData then
             local rewardTrackId = zoTomeData.rewardTrackId
             local baseTiers = (zoTomeData.GetNumBaseTiers and zoTomeData:GetNumBaseTiers()) or 0
             local bonusTiers = (zoTomeData.GetNumBonusTiers and zoTomeData:GetNumBonusTiers()) or 0
@@ -1525,8 +1436,8 @@ function AC:CatalogSeasonTomes()
             local featuredCount = (zoTomeData.GetNumFeaturedRewards and zoTomeData:GetNumFeaturedRewards()) or 0
             for fIdx = 1, featuredCount do
                 if zoTomeData.GetFeaturedRewardInfo then
-                    local okF, fTier, fComp, fRewardIdx = pcall(zoTomeData.GetFeaturedRewardInfo, zoTomeData, fIdx)
-                    if okF and fTier then
+                    local fTier, fComp, fRewardIdx = zoTomeData:GetFeaturedRewardInfo(fIdx)
+                    if fTier then
                         featuredSet[string.format("%d:%d:%d", fTier, fComp or 0, fRewardIdx or 0)] = true
                     end
                 end
@@ -1538,14 +1449,12 @@ function AC:CatalogSeasonTomes()
 
             local function ScanTrackComponent(tier, comp, trackLabel, tierCost)
                 if not GetNumRewardsAtRewardTrackTier or not ZO_TamrielTomesRewardData then return end
-                local okCnt, count = pcall(GetNumRewardsAtRewardTrackTier, rewardTrackId, tier, comp)
-                if not okCnt or not count or count <= 0 then return end
+                local count = GetNumRewardsAtRewardTrackTier(rewardTrackId, tier, comp)
+                if not count or count <= 0 then return end
 
                 for rIdx = 1, count do
-                    local okR, zoReward = pcall(function()
-                        return ZO_TamrielTomesRewardData:New(tomeId, rewardTrackId, tier, comp, rIdx)
-                    end)
-                    if okR and zoReward then
+                    local zoReward = ZO_TamrielTomesRewardData:New(tomeId, rewardTrackId, tier, comp, rIdx)
+                    if zoReward then
                         local rId = zoReward.rewardId or 0
                         local rQty = zoReward.rewardQuantity or 1
                         local rName, rTypeName, rQual = ResolveRewardMeta(rId, rQty)
@@ -1595,7 +1504,7 @@ function AC:CatalogSeasonTomes()
                 featuredCount = featuredCount,
                 rewards = rewards,
             })
-        end)
+        end
     end
 
     self.savedVars.seasonTomes = {
@@ -1612,33 +1521,33 @@ function AC:CatalogCollectibles()
         if not id or id == 0 or seenIds[id] then return end
         seenIds[id] = true
 
-        local cleanName = zo_strformat("<<1>>", name or GetCollectibleName(id) or "")
+        local cleanName = zo_strformat("<<1>>", name or GetCollectibleName(id))
         if cleanName == "" then return end
 
-        local cleanCatType = catType or (GetCollectibleCategoryType and GetCollectibleCategoryType(id)) or 0
+        local cleanCatType = catType or GetCollectibleCategoryType(id)
         local cleanCatTypeName = catTypeName
-        if (not cleanCatTypeName or cleanCatTypeName == "") and GetString and cleanCatType > 0 then
+        if (not cleanCatTypeName or cleanCatTypeName == "") and cleanCatType > 0 then
             cleanCatTypeName = zo_strformat("<<1>>", GetString("SI_COLLECTIBLECATEGORYTYPE", cleanCatType))
         end
 
         local cleanNick = nickname
-        if (not cleanNick or cleanNick == "") and GetCollectibleNickname then
-            cleanNick = GetCollectibleNickname(id) or ""
+        if not cleanNick or cleanNick == "" then
+            cleanNick = GetCollectibleNickname(id)
         end
 
         local cleanFav = isFavorite
-        if cleanFav == nil and IsCollectibleFavorite then
+        if cleanFav == nil then
             cleanFav = IsCollectibleFavorite(id)
         end
 
         local cleanAct = isActive
-        if cleanAct == nil and IsCollectibleActive then
+        if cleanAct == nil then
             cleanAct = IsCollectibleActive(id)
         end
 
         local cleanHint = hint
-        if (not cleanHint or cleanHint == "") and GetCollectibleHint then
-            cleanHint = zo_strformat("<<1>>", GetCollectibleHint(id) or "")
+        if not cleanHint or cleanHint == "" then
+            cleanHint = zo_strformat("<<1>>", GetCollectibleHint(id))
         end
 
         local cleanPrimary = isPrimary
@@ -1670,10 +1579,9 @@ function AC:CatalogCollectibles()
         })
     end
 
-    -- Path 1: Use modern ZO_COLLECTIBLE_DATA_MANAGER if present
-    if ZO_COLLECTIBLE_DATA_MANAGER and ZO_COLLECTIBLE_DATA_MANAGER.GetAllCollectibleDataObjects then
-        local allCollectibles = ZO_COLLECTIBLE_DATA_MANAGER:GetAllCollectibleDataObjects()
-        if allCollectibles and #allCollectibles > 0 then
+    -- Path 1: Use modern ZO_COLLECTIBLE_DATA_MANAGER
+    local allCollectibles = ZO_COLLECTIBLE_DATA_MANAGER:GetAllCollectibleDataObjects()
+    if allCollectibles and #allCollectibles > 0 then
             for _, cData in ipairs(allCollectibles) do
                 if cData and cData:IsUnlocked() then
                     local id = cData:GetId()
@@ -1715,11 +1623,9 @@ function AC:CatalogCollectibles()
                 end
             end
         end
-    end
-
     -- Path 2: Category and subcategory fallback iteration
     if #unlocked == 0 then
-        local numCats = GetNumCollectibleCategories() or 0
+        local numCats = GetNumCollectibleCategories()
         for catIndex = 1, numCats do
             local catName, numSubCats, numCollectibles = GetCollectibleCategoryInfo(catIndex)
             local formattedCatName = zo_strformat("<<1>>", catName or "")
@@ -1766,18 +1672,16 @@ function AC:CatalogAchievements()
     local function InspectPartialProgress(achId)
         local earnedSteps = 0
         local requiredSteps = 0
-        if GetAchievementNumCriteria and GetAchievementCriterion then
-            local numCriteria = GetAchievementNumCriteria(achId) or 0
-            for cIdx = 1, numCriteria do
-                local _, numComp, numReq = GetAchievementCriterion(achId, cIdx)
-                earnedSteps = earnedSteps + (tonumber(numComp) or 0)
-                requiredSteps = requiredSteps + (tonumber(numReq) or 0)
-            end
+        local numCriteria = GetAchievementNumCriteria(achId)
+        for cIdx = 1, numCriteria do
+            local _, numComp, numReq = GetAchievementCriterion(achId, cIdx)
+            earnedSteps = earnedSteps + (tonumber(numComp) or 0)
+            requiredSteps = requiredSteps + (tonumber(numReq) or 0)
         end
         return earnedSteps, requiredSteps
     end
 
-    local numCats = (GetNumAchievementCategories and GetNumAchievementCategories()) or 0
+    local numCats = GetNumAchievementCategories()
     for catIdx = 1, numCats do
         local catName, numSubCats, numAchievements, catEarned, catTotal = GetAchievementCategoryInfo(catIdx)
         local cleanCatName = zo_strformat("<<1>>", catName or "")
@@ -1996,35 +1900,28 @@ end
 -- 7e. Placed Housing Furnishings & Limit Scanner (Current Owned House)
 --------------------------------------------------------------------------------
 function AC:CatalogPlacedFurnishings()
-    local houseId = GetCurrentZoneHouseId and GetCurrentZoneHouseId() or 0
+    local houseId = GetCurrentZoneHouseId()
     if not houseId or houseId == 0 then
         return
     end
 
-    local isOwner = false
-    if HOUSING_EDITOR_STATE and HOUSING_EDITOR_STATE.IsLocalPlayerHouseOwner then
-        isOwner = HOUSING_EDITOR_STATE:IsLocalPlayerHouseOwner() == true
-    elseif GetCurrentHouseOwner and GetDisplayName then
-        local owner = string.lower(GetCurrentHouseOwner() or "")
-        local me = string.lower(GetDisplayName() or "")
-        isOwner = (owner ~= "" and owner == me)
-    end
-    if not isOwner then
+    if HOUSING_EDITOR_STATE:IsLocalPlayerHouseOwner() ~= true then
         return
     end
 
     if not self.savedVars.placedFurnishings then self.savedVars.placedFurnishings = {} end
     if not self.savedVars.houseLimits then self.savedVars.houseLimits = {} end
 
-    local houseCollectibleId = (GetCollectibleIdForHouse and GetCollectibleIdForHouse(houseId))
-        or (HOUSING_EDITOR_STATE and HOUSING_EDITOR_STATE.GetHouseCollectibleId and HOUSING_EDITOR_STATE:GetHouseCollectibleId())
-        or 0
-    local houseName = ""
-    if houseCollectibleId and houseCollectibleId > 0 and GetCollectibleName then
-        houseName = zo_strformat("<<1>>", GetCollectibleName(houseCollectibleId) or "")
+    local houseCollectibleId = GetCollectibleIdForHouse(houseId)
+    if not houseCollectibleId or houseCollectibleId == 0 then
+        houseCollectibleId = HOUSING_EDITOR_STATE:GetHouseCollectibleId() or 0
     end
-    local zoneId = (GetHouseZoneId and GetHouseZoneId(houseId)) or 0
-    local zoneName = (zoneId > 0 and GetZoneNameById) and zo_strformat("<<1>>", GetZoneNameById(zoneId) or "") or ""
+    local houseName = ""
+    if houseCollectibleId and houseCollectibleId > 0 then
+        houseName = zo_strformat("<<1>>", GetCollectibleName(houseCollectibleId))
+    end
+    local zoneId = GetHouseZoneId(houseId)
+    local zoneName = (zoneId > 0) and zo_strformat("<<1>>", GetZoneNameById(zoneId)) or ""
     if houseName == "" then
         houseName = (zoneName ~= "") and zoneName or ("House " .. tostring(houseId))
     end
@@ -2032,99 +1929,80 @@ function AC:CatalogPlacedFurnishings()
     local breakdown = {}
     local totalPlaced = 0
     local totalLimit = 0
-    pcall(function()
-        if HOUSING_FURNISHING_LIMIT_TYPE_ITERATION_BEGIN and HOUSING_FURNISHING_LIMIT_TYPE_ITERATION_END
-           and GetHouseFurnishingPlacementLimit and GetNumHouseFurnishingsPlaced then
-            for limitType = HOUSING_FURNISHING_LIMIT_TYPE_ITERATION_BEGIN, HOUSING_FURNISHING_LIMIT_TYPE_ITERATION_END do
-                local limit = GetHouseFurnishingPlacementLimit(houseId, limitType) or 0
-                local placed = GetNumHouseFurnishingsPlaced(limitType) or 0
-                local label = (GetString and zo_strformat("<<1>>", GetString("SI_HOUSINGFURNISHINGLIMITTYPE", limitType) or "")) or ""
-                if label == "" then label = "Limit " .. tostring(limitType) end
-                totalPlaced = totalPlaced + placed
-                totalLimit = totalLimit + limit
-                if limit > 0 or placed > 0 then
-                    table.insert(breakdown, {
-                        limitType = limitType,
-                        label = label,
-                        placed = placed,
-                        limit = limit,
-                    })
-                end
-            end
+    for limitType = HOUSING_FURNISHING_LIMIT_TYPE_ITERATION_BEGIN, HOUSING_FURNISHING_LIMIT_TYPE_ITERATION_END do
+        local limit = GetHouseFurnishingPlacementLimit(houseId, limitType)
+        local placed = GetNumHouseFurnishingsPlaced(limitType)
+        local label = zo_strformat("<<1>>", GetString("SI_HOUSINGFURNISHINGLIMITTYPE", limitType))
+        if label == "" then label = "Limit " .. tostring(limitType) end
+        totalPlaced = totalPlaced + placed
+        totalLimit = totalLimit + limit
+        if limit > 0 or placed > 0 then
+            table.insert(breakdown, {
+                limitType = limitType,
+                label = label,
+                placed = placed,
+                limit = limit,
+            })
         end
-    end)
+    end
 
     local aggList = {}
     local aggByKey = {}
     local rawItemCount = 0
 
-    pcall(function()
-        if not GetNextPlacedHousingFurnitureId or not GetPlacedHousingFurnitureInfo then
-            return
-        end
+    local furnitureId = GetNextPlacedHousingFurnitureId(nil)
+    while furnitureId ~= nil do
+        rawItemCount = rawItemCount + 1
+        local rawName, _, furnDataId = GetPlacedHousingFurnitureInfo(furnitureId)
+        local cleanName = zo_strformat("<<1>>", rawName or "")
+        if cleanName ~= "" then
+            local quality = GetPlacedHousingFurnitureDisplayQuality(furnitureId)
 
-        local furnitureId = GetNextPlacedHousingFurnitureId(nil)
-        while furnitureId ~= nil do
-            rawItemCount = rawItemCount + 1
-            local rawName, _, furnDataId = GetPlacedHousingFurnitureInfo(furnitureId)
-            local cleanName = zo_strformat("<<1>>", rawName or "")
-            if cleanName ~= "" then
-                local quality = 1
-                if GetPlacedHousingFurnitureDisplayQuality then
-                    quality = GetPlacedHousingFurnitureDisplayQuality(furnitureId) or 1
-                elseif GetPlacedHousingFurnitureQuality then
-                    quality = GetPlacedHousingFurnitureQuality(furnitureId) or 1
-                end
+            local itemLink, collectibleLink = GetPlacedFurnitureLink(furnitureId)
+            itemLink = itemLink or ""
+            collectibleLink = collectibleLink or ""
 
-                local itemLink, collectibleLink = "", ""
-                if GetPlacedFurnitureLink then
-                    itemLink, collectibleLink = GetPlacedFurnitureLink(furnitureId)
-                    itemLink = itemLink or ""
-                    collectibleLink = collectibleLink or ""
-                end
-
-                local itemId = (itemLink ~= "" and GetItemLinkItemId and GetItemLinkItemId(itemLink)) or 0
-                local colId = (collectibleLink ~= "" and GetCollectibleIdFromLink and GetCollectibleIdFromLink(collectibleLink)) or 0
-                local bound = (colId > 0) or (itemLink ~= "" and IsItemLinkBound and IsItemLinkBound(itemLink)) or false
-                local catName = "Placed Furnishing"
-                if furnDataId and furnDataId > 0 and GetFurnitureDataInfo then
-                    local categoryId = GetFurnitureDataInfo(furnDataId)
-                    if categoryId and categoryId > 0 and GetFurnitureCategoryInfo then
-                        local resolvedCat = GetFurnitureCategoryInfo(categoryId)
-                        if resolvedCat and resolvedCat ~= "" then
-                            catName = zo_strformat("<<1>>", resolvedCat)
-                        end
+            local itemId = (itemLink ~= "") and GetItemLinkItemId(itemLink) or 0
+            local colId = (collectibleLink ~= "") and GetCollectibleIdFromLink(collectibleLink) or 0
+            local bound = (colId > 0) or (itemLink ~= "" and IsItemLinkBound(itemLink))
+            local catName = "Placed Furnishing"
+            if furnDataId and furnDataId > 0 then
+                local categoryId = GetFurnitureDataInfo(furnDataId)
+                if categoryId and categoryId > 0 then
+                    local resolvedCat = GetFurnitureCategoryInfo(categoryId)
+                    if resolvedCat and resolvedCat ~= "" then
+                        catName = zo_strformat("<<1>>", resolvedCat)
                     end
                 end
-                if colId > 0 and catName == "Placed Furnishing" then
-                    catName = "Collectible"
-                end
-
-                local aggKey = string.format("%d|%d|%s|%d|%s", itemId or 0, colId or 0, cleanName, quality or 1, bound and "1" or "0")
-                local existing = aggByKey[aggKey]
-                if existing then
-                    existing.count = existing.count + 1
-                else
-                    local entry = {
-                        id = itemId or 0,
-                        collectibleId = (colId and colId > 0) and colId or nil,
-                        furnitureDataId = (furnDataId and furnDataId > 0) and furnDataId or nil,
-                        name = cleanName,
-                        count = 1,
-                        quality = quality or 1,
-                        bound = bound,
-                        link = (itemLink ~= "") and itemLink or collectibleLink,
-                        category = catName,
-                        location = "House: " .. houseName,
-                    }
-                    aggByKey[aggKey] = entry
-                    table.insert(aggList, entry)
-                end
+            end
+            if colId > 0 and catName == "Placed Furnishing" then
+                catName = "Collectible"
             end
 
-            furnitureId = GetNextPlacedHousingFurnitureId(furnitureId)
+            local aggKey = string.format("%d|%d|%s|%d|%s", itemId or 0, colId or 0, cleanName, quality, bound and "1" or "0")
+            local existing = aggByKey[aggKey]
+            if existing then
+                existing.count = existing.count + 1
+            else
+                local entry = {
+                    id = itemId or 0,
+                    collectibleId = (colId and colId > 0) and colId or nil,
+                    furnitureDataId = (furnDataId and furnDataId > 0) and furnDataId or nil,
+                    name = cleanName,
+                    count = 1,
+                    quality = quality,
+                    bound = bound,
+                    link = (itemLink ~= "") and itemLink or collectibleLink,
+                    category = catName,
+                    location = "House: " .. houseName,
+                }
+                aggByKey[aggKey] = entry
+                table.insert(aggList, entry)
+            end
         end
-    end)
+
+        furnitureId = GetNextPlacedHousingFurnitureId(furnitureId)
+    end
 
     if totalPlaced == 0 and rawItemCount > 0 then
         totalPlaced = rawItemCount
@@ -2160,67 +2038,53 @@ function AC:CatalogScribing()
     local grimoires = {}
     local scripts = {}
 
-    pcall(function()
-        if not SCRIBING_DATA_MANAGER then return end
-
-        if SCRIBING_DATA_MANAGER.GetSortedBySkillTypeCraftedAbilityData then
-            local abilities = SCRIBING_DATA_MANAGER:GetSortedBySkillTypeCraftedAbilityData() or {}
-            for _, abData in ipairs(abilities) do
-                if abData then
-                    local id = abData.GetId and abData:GetId() or 0
-                    local name = abData.GetFormattedName and abData:GetFormattedName()
-                        or (abData.GetDisplayName and zo_strformat("<<1>>", abData:GetDisplayName() or ""))
-                        or ""
-                    local unlocked = abData.IsUnlocked and (abData:IsUnlocked() == true) or false
-                    local skillLineName = ""
-                    if abData.GetSkillLineData then
-                        local sl = abData:GetSkillLineData()
-                        if sl and sl.GetName then
-                            skillLineName = zo_strformat("<<1>>", sl:GetName() or "")
-                        end
-                    end
-                    local hint = abData.GetAcquireHint and zo_strformat("<<1>>", abData:GetAcquireHint() or "") or ""
-                    if name ~= "" then
-                        table.insert(grimoires, {
-                            id = id,
-                            name = name,
-                            skillLine = skillLineName,
-                            unlocked = unlocked,
-                            hint = hint,
-                        })
-                    end
-                end
+    local abilities = SCRIBING_DATA_MANAGER:GetSortedBySkillTypeCraftedAbilityData() or {}
+    for _, abData in ipairs(abilities) do
+        if abData then
+            local id = abData:GetId()
+            local name = abData:GetFormattedName()
+            local unlocked = abData:IsUnlocked() == true
+            local skillLineName = ""
+            local sl = abData:GetSkillLineData()
+            if sl then
+                skillLineName = zo_strformat("<<1>>", sl:GetName())
+            end
+            local hint = zo_strformat("<<1>>", abData:GetAcquireHint())
+            if name ~= "" then
+                table.insert(grimoires, {
+                    id = id,
+                    name = name,
+                    skillLine = skillLineName,
+                    unlocked = unlocked,
+                    hint = hint,
+                })
             end
         end
+    end
 
-        if SCRIBING_DATA_MANAGER.GetAllCraftedAbilityScriptIds and SCRIBING_DATA_MANAGER.GetCraftedAbilityScriptData then
-            local scriptIds = SCRIBING_DATA_MANAGER:GetAllCraftedAbilityScriptIds() or {}
-            for _, sId in ipairs(scriptIds) do
-                local sData = SCRIBING_DATA_MANAGER:GetCraftedAbilityScriptData(sId)
-                if sData then
-                    local name = sData.GetFormattedName and sData:GetFormattedName()
-                        or (sData.GetDisplayName and zo_strformat("<<1>>", sData:GetDisplayName() or ""))
-                        or ""
-                    local slotId = sData.GetScribingSlot and sData:GetScribingSlot() or 0
-                    local slotName = (slotId > 0 and GetString) and zo_strformat("<<1>>", GetString("SI_SCRIBINGSLOT", slotId) or "") or "Script"
-                    if slotName == "" then slotName = "Script" end
-                    local unlocked = sData.IsUnlocked and (sData:IsUnlocked() == true) or false
-                    local desc = sData.GetGeneralDescription and zo_strformat("<<1>>", sData:GetGeneralDescription() or "") or ""
-                    local hint = sData.GetAcquireHint and zo_strformat("<<1>>", sData:GetAcquireHint() or "") or ""
-                    if name ~= "" then
-                        table.insert(scripts, {
-                            id = sId,
-                            name = name,
-                            slotType = slotName,
-                            unlocked = unlocked,
-                            description = desc,
-                            hint = hint,
-                        })
-                    end
-                end
+    local scriptIds = SCRIBING_DATA_MANAGER:GetAllCraftedAbilityScriptIds() or {}
+    for _, sId in ipairs(scriptIds) do
+        local sData = SCRIBING_DATA_MANAGER:GetCraftedAbilityScriptData(sId)
+        if sData then
+            local name = sData:GetFormattedName()
+            local slotId = sData:GetScribingSlot()
+            local slotName = (slotId > 0) and zo_strformat("<<1>>", GetString("SI_SCRIBINGSLOT", slotId)) or "Script"
+            if slotName == "" then slotName = "Script" end
+            local unlocked = sData:IsUnlocked() == true
+            local desc = zo_strformat("<<1>>", sData:GetGeneralDescription())
+            local hint = zo_strformat("<<1>>", sData:GetAcquireHint())
+            if name ~= "" then
+                table.insert(scripts, {
+                    id = sId,
+                    name = name,
+                    slotType = slotName,
+                    unlocked = unlocked,
+                    description = desc,
+                    hint = hint,
+                })
             end
         end
-    end)
+    end
 
     self.savedVars.scribing = {
         scannedAt = GetTimeStamp(),
@@ -2236,52 +2100,41 @@ function AC:CatalogLiveActivities()
     local dailyLogin = { month = 0, totalDays = 0, claimedCount = 0, claimableDay = 0, rewards = {} }
     local archive = { score = 0, arc = 0, cycle = 0, stage = 0, attemptsRemaining = 0, inArchive = false, archivalFortunes = 0 }
 
-    pcall(function()
-        if TIMED_ACTIVITIES_MANAGER and TIMED_ACTIVITIES_MANAGER.GetTimedActivityTypeLimitInfo then
-            if TIMED_ACTIVITY_TYPE_DAILY then
-                local dDone, dLim = TIMED_ACTIVITIES_MANAGER:GetTimedActivityTypeLimitInfo(TIMED_ACTIVITY_TYPE_DAILY)
-                endeavors.dailyDone = tonumber(dDone) or 0
-                endeavors.dailyLimit = tonumber(dLim) or 0
-            end
-            if TIMED_ACTIVITY_TYPE_WEEKLY then
-                local wDone, wLim = TIMED_ACTIVITIES_MANAGER:GetTimedActivityTypeLimitInfo(TIMED_ACTIVITY_TYPE_WEEKLY)
-                endeavors.weeklyDone = tonumber(wDone) or 0
-                endeavors.weeklyLimit = tonumber(wLim) or 0
-            end
-        end
+    local dDone, dLim = TIMED_ACTIVITIES_MANAGER:GetTimedActivityTypeLimitInfo(TIMED_ACTIVITY_TYPE_DAILY)
+    endeavors.dailyDone = tonumber(dDone) or 0
+    endeavors.dailyLimit = tonumber(dLim) or 0
 
-        local numAct = (GetNumTimedActivities and GetNumTimedActivities()) or 0
-        for i = 1, numAct do
-            local aId = (GetTimedActivityId and GetTimedActivityId(i)) or i
-            local name = (GetTimedActivityName and zo_strformat("<<1>>", GetTimedActivityName(i) or "")) or ""
-            local desc = (GetTimedActivityDescription and zo_strformat("<<1>>", GetTimedActivityDescription(i) or "")) or ""
-            local aType = (GetTimedActivityType and GetTimedActivityType(i)) or 0
-            local typeLabel = (TIMED_ACTIVITY_TYPE_WEEKLY and aType == TIMED_ACTIVITY_TYPE_WEEKLY) and "Weekly" or "Daily"
-            local prog = (GetTimedActivityProgress and GetTimedActivityProgress(i)) or 0
-            local maxProg = (GetTimedActivityMaxProgress and GetTimedActivityMaxProgress(i)) or 1
-            local remSecs = (GetTimedActivityTimeRemainingSeconds and GetTimedActivityTimeRemainingSeconds(i)) or 0
-            local rewardQty = 0
-            if GetTimedActivityRewardInfo then
-                local _, rQty = GetTimedActivityRewardInfo(i, 1)
-                rewardQty = tonumber(rQty) or 0
-            end
-            if name ~= "" then
-                table.insert(endeavors.tasks, {
-                    id = aId,
-                    name = name,
-                    description = desc,
-                    kind = typeLabel,
-                    progress = tonumber(prog) or 0,
-                    maxProgress = tonumber(maxProg) or 1,
-                    timeRemaining = tonumber(remSecs) or 0,
-                    rewardAmount = rewardQty,
-                })
-            end
-        end
-    end)
+    local wDone, wLim = TIMED_ACTIVITIES_MANAGER:GetTimedActivityTypeLimitInfo(TIMED_ACTIVITY_TYPE_WEEKLY)
+    endeavors.weeklyDone = tonumber(wDone) or 0
+    endeavors.weeklyLimit = tonumber(wLim) or 0
 
-    pcall(function()
-        if not PROMOTIONAL_EVENT_MANAGER or not PROMOTIONAL_EVENT_MANAGER.GetNumActiveCampaigns then return end
+    local numAct = GetNumTimedActivities()
+    for i = 1, numAct do
+        local aId = GetTimedActivityId(i)
+        local name = zo_strformat("<<1>>", GetTimedActivityName(i))
+        local desc = zo_strformat("<<1>>", GetTimedActivityDescription(i))
+        local aType = GetTimedActivityType(i)
+        local typeLabel = (aType == TIMED_ACTIVITY_TYPE_WEEKLY) and "Weekly" or "Daily"
+        local prog = GetTimedActivityProgress(i)
+        local maxProg = GetTimedActivityMaxProgress(i)
+        local remSecs = GetTimedActivityTimeRemainingSeconds(i)
+        local _, rQty = GetTimedActivityRewardInfo(i, 1)
+        local rewardQty = tonumber(rQty) or 0
+        if name ~= "" then
+            table.insert(endeavors.tasks, {
+                id = aId,
+                name = name,
+                description = desc,
+                kind = typeLabel,
+                progress = tonumber(prog) or 0,
+                maxProgress = tonumber(maxProg) or 1,
+                timeRemaining = tonumber(remSecs) or 0,
+                rewardAmount = rewardQty,
+            })
+        end
+    end
+
+    if PROMOTIONAL_EVENT_MANAGER and PROMOTIONAL_EVENT_MANAGER.GetNumActiveCampaigns then
         local nCamp = PROMOTIONAL_EVENT_MANAGER:GetNumActiveCampaigns() or 0
         for ci = 1, nCamp do
             local cData = PROMOTIONAL_EVENT_MANAGER:GetCampaignDataByIndex(ci)
@@ -2343,59 +2196,38 @@ function AC:CatalogLiveActivities()
                 })
             end
         end
-    end)
+    end
 
-    pcall(function()
-        if not GetNumRewardsInCurrentDailyLoginMonth or not GetDailyLoginRewardInfoForCurrentMonth then return end
-        dailyLogin.month = (GetCurrentDailyLoginMonth and GetCurrentDailyLoginMonth()) or 0
-        dailyLogin.totalDays = GetNumRewardsInCurrentDailyLoginMonth() or 0
-        dailyLogin.claimedCount = (GetDailyLoginNumRewardsClaimedInMonth and GetDailyLoginNumRewardsClaimedInMonth()) or 0
-        dailyLogin.claimableDay = (GetDailyLoginClaimableRewardIndex and GetDailyLoginClaimableRewardIndex()) or 0
-        for day = 1, dailyLogin.totalDays do
-            local rId, qty, isMilestone = GetDailyLoginRewardInfoForCurrentMonth(day)
-            local claimed = (IsDailyLoginRewardInCurrentMonthClaimed and IsDailyLoginRewardInCurrentMonthClaimed(day)) == true
-            local rName = "Day " .. tostring(day) .. " Reward"
-            if REWARDS_MANAGER and REWARDS_MANAGER.GetInfoForDailyLoginReward and rId then
-                local info = REWARDS_MANAGER:GetInfoForDailyLoginReward(rId, qty)
-                if info then
-                    rName = zo_strformat("<<1>>", info.formattedName or info.name or rName)
-                end
-            end
-            table.insert(dailyLogin.rewards, {
-                day = day,
-                name = rName,
-                quantity = tonumber(qty) or 1,
-                claimed = claimed,
-                isMilestone = isMilestone == true,
-            })
-        end
-    end)
-
-    pcall(function()
-        archive.archivalFortunes = (CURT_ARCHIVAL_FORTUNES and GetCurrencyAmount(CURT_ARCHIVAL_FORTUNES, CURRENCY_LOCATION_ACCOUNT)) or 0
-        if ENDLESS_DUNGEON_MANAGER then
-            archive.inArchive = ENDLESS_DUNGEON_MANAGER.IsPlayerInEndlessDungeon and (ENDLESS_DUNGEON_MANAGER:IsPlayerInEndlessDungeon() == true) or false
-            if ENDLESS_DUNGEON_MANAGER.GetScore then
-                archive.score = tonumber(ENDLESS_DUNGEON_MANAGER:GetScore()) or 0
-            elseif GetEndlessDungeonScore then
-                archive.score = tonumber(GetEndlessDungeonScore()) or 0
-            end
-            if GetEndlessDungeonCounterValue then
-                if ENDLESS_DUNGEON_COUNTER_TYPE_ARC then
-                    archive.arc = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_ARC)) or 0
-                end
-                if ENDLESS_DUNGEON_COUNTER_TYPE_CYCLE then
-                    archive.cycle = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_CYCLE)) or 0
-                end
-                if ENDLESS_DUNGEON_COUNTER_TYPE_STAGE then
-                    archive.stage = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_STAGE)) or 0
-                end
-                if ENDLESS_DUNGEON_COUNTER_TYPE_WIPES_REMAINING then
-                    archive.attemptsRemaining = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_WIPES_REMAINING)) or 0
-                end
+    dailyLogin.month = GetCurrentDailyLoginMonth()
+    dailyLogin.totalDays = GetNumRewardsInCurrentDailyLoginMonth()
+    dailyLogin.claimedCount = GetDailyLoginNumRewardsClaimedInMonth()
+    dailyLogin.claimableDay = GetDailyLoginClaimableRewardIndex()
+    for day = 1, dailyLogin.totalDays do
+        local rId, qty, isMilestone = GetDailyLoginRewardInfoForCurrentMonth(day)
+        local claimed = IsDailyLoginRewardInCurrentMonthClaimed(day) == true
+        local rName = "Day " .. tostring(day) .. " Reward"
+        if rId then
+            local info = REWARDS_MANAGER:GetInfoForDailyLoginReward(rId, qty)
+            if info then
+                rName = zo_strformat("<<1>>", info.formattedName or info.name or rName)
             end
         end
-    end)
+        table.insert(dailyLogin.rewards, {
+            day = day,
+            name = rName,
+            quantity = tonumber(qty) or 1,
+            claimed = claimed,
+            isMilestone = isMilestone == true,
+        })
+    end
+
+    archive.archivalFortunes = GetCurrencyAmount(CURT_ARCHIVAL_FORTUNES, CURRENCY_LOCATION_ACCOUNT)
+    archive.inArchive = ENDLESS_DUNGEON_MANAGER:IsPlayerInEndlessDungeon() == true
+    archive.score = tonumber(ENDLESS_DUNGEON_MANAGER:GetScore()) or 0
+    archive.arc = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_ARC)) or 0
+    archive.cycle = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_CYCLE)) or 0
+    archive.stage = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_STAGE)) or 0
+    archive.attemptsRemaining = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_WIPES_REMAINING)) or 0
 
     self.savedVars.activities = {
         scannedAt = GetTimeStamp(),
@@ -2407,35 +2239,32 @@ function AC:CatalogLiveActivities()
 end
 
 function AC:CatalogMailbox()
-    if not GetNextMailId or not GetMailItemInfo then return end
     if not self.savedVars.mailbox then self.savedVars.mailbox = {} end
 
     local charId = GetCurrentCharacterId()
     local charName = zo_strformat("<<1>>", GetUnitName("player"))
     local items = {}
 
-    pcall(function()
-        local mailId = GetNextMailId(nil)
-        while mailId ~= nil do
-            local senderDisplay, senderChar, subject, _, unread, fromSystem, fromCS, returned, numAttach, attachedGold, codAmount, expiresInDays = GetMailItemInfo(mailId)
-            local senderText = (senderDisplay and senderDisplay ~= "") and senderDisplay or (senderChar or "")
-            if fromSystem then senderText = (senderText ~= "" and senderText) or "System Mail" end
-            if fromCS then senderText = "Customer Support" end
-            table.insert(items, {
-                mailId = zo_getSafeId64Key and zo_getSafeId64Key(mailId) or tostring(mailId),
-                sender = zo_strformat("<<1>>", senderText),
-                subject = zo_strformat("<<1>>", subject or "(No Subject)"),
-                unread = unread == true,
-                fromSystem = (fromSystem == true) or (fromCS == true),
-                returned = returned == true,
-                numAttachments = tonumber(numAttach) or 0,
-                attachedGold = tonumber(attachedGold) or 0,
-                codAmount = tonumber(codAmount) or 0,
-                expiresInDays = tonumber(expiresInDays) or 0,
-            })
-            mailId = GetNextMailId(mailId)
-        end
-    end)
+    local mailId = GetNextMailId(nil)
+    while mailId ~= nil do
+        local senderDisplay, senderChar, subject, _, unread, fromSystem, fromCS, returned, numAttach, attachedGold, codAmount, expiresInDays = GetMailItemInfo(mailId)
+        local senderText = (senderDisplay and senderDisplay ~= "") and senderDisplay or (senderChar or "")
+        if fromSystem then senderText = (senderText ~= "" and senderText) or "System Mail" end
+        if fromCS then senderText = "Customer Support" end
+        table.insert(items, {
+            mailId = zo_getSafeId64Key(mailId),
+            sender = zo_strformat("<<1>>", senderText),
+            subject = zo_strformat("<<1>>", subject or "(No Subject)"),
+            unread = unread == true,
+            fromSystem = (fromSystem == true) or (fromCS == true),
+            returned = returned == true,
+            numAttachments = tonumber(numAttach) or 0,
+            attachedGold = tonumber(attachedGold) or 0,
+            codAmount = tonumber(codAmount) or 0,
+            expiresInDays = tonumber(expiresInDays) or 0,
+        })
+        mailId = GetNextMailId(mailId)
+    end
 
     self.savedVars.mailbox[charId] = {
         charId = charId,
@@ -2566,24 +2395,27 @@ local function OnAddOnLoaded(event, addonName)
 
     AC.savedVars = ZO_SavedVars:NewAccountWide("AccountCatalogerVars", AC.version, nil, defaults, GetWorldName())
 
+    -- Manual force-rescan slash command
+    SLASH_COMMANDS["/catalog"] = function()
+        AC:RunFullScan(true)
+    end
+
     -- Session-throttled login scan; also scan placed furnishings whenever zoning into an owned house
     EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_PLAYER_ACTIVATED, function()
         if not hasScannedThisSession then
             hasScannedThisSession = true
             zo_callLater(function() AC:RunFullScan(false) end, 2500)
-        elseif GetCurrentZoneHouseId and GetCurrentZoneHouseId() > 0 then
+        elseif GetCurrentZoneHouseId() > 0 then
             zo_callLater(function() AC:SchedulePlacedFurnishingsSync() end, 1500)
         end
     end)
 
     -- Flush latest bags, bank, currencies, and open chest before /reloadui, zone transition, or logout
-    if EVENT_PLAYER_DEACTIVATED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_PLAYER_DEACTIVATED, function()
-            if initialScanComplete then
-                AC:FlushLiveInventorySync(true)
-            end
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_PLAYER_DEACTIVATED, function()
+        if initialScanComplete then
+            AC:FlushLiveInventorySync(true)
+        end
+    end)
 
     -- Banks and Housing Storage Chests (open AND close snapshots)
     EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_OPEN_BANK, function(_, bankingBag)
@@ -2597,107 +2429,75 @@ local function OnAddOnLoaded(event, addonName)
         AC.savedVars.lastUpdated = GetTimeStamp()
     end)
 
-    if EVENT_CLOSE_BANK then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CLOSE_BANK, function()
-            if initialScanComplete or activeBankingBag ~= nil then
-                AC:FlushLiveInventorySync(true)
-            end
-            activeBankingBag = nil
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CLOSE_BANK, function()
+        if initialScanComplete or activeBankingBag ~= nil then
+            AC:FlushLiveInventorySync(true)
+        end
+        activeBankingBag = nil
+    end)
 
     -- Live debounced sync whenever items move between Backpack, Worn, Bank, ESO+ Bank, Craft Bag, or House Chests
-    if EVENT_INVENTORY_SINGLE_SLOT_UPDATE then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_INVENTORY_SINGLE_SLOT_UPDATE, function(_, bagId, slotIndex, isNewItem, itemSoundCategory, inventoryUpdateReason)
-            if not initialScanComplete then return end
-            if inventoryUpdateReason ~= nil and (
-                inventoryUpdateReason == INVENTORY_UPDATE_REASON_DURABILITY_CHANGE
-                or inventoryUpdateReason == INVENTORY_UPDATE_REASON_DYE_CHANGE
-                or inventoryUpdateReason == INVENTORY_UPDATE_REASON_ITEM_CHARGE
-            ) then
-                return
-            end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_INVENTORY_SINGLE_SLOT_UPDATE, function(_, bagId)
+        if not initialScanComplete then return end
 
-            if bagId == BAG_BACKPACK or bagId == BAG_WORN then
-                local opts = { char = true }
-                if activeBankingBag == BAG_BANK or activeBankingBag == BAG_SUBSCRIBER_BANK then
-                    opts.bank = true
-                elseif HOUSE_CHEST_BAGS[activeBankingBag] then
-                    opts.houseBag = activeBankingBag
-                end
-                AC:ScheduleLiveInventorySync(opts)
-            elseif bagId == BAG_BANK or bagId == BAG_SUBSCRIBER_BANK or bagId == BAG_VIRTUAL then
-                AC:ScheduleLiveInventorySync({ bank = true, char = true })
-            elseif HOUSE_CHEST_BAGS[bagId] then
-                AC:ScheduleLiveInventorySync({ houseBag = bagId, char = true })
+        if bagId == BAG_BACKPACK or bagId == BAG_WORN then
+            local opts = { char = true }
+            if activeBankingBag == BAG_BANK or activeBankingBag == BAG_SUBSCRIBER_BANK then
+                opts.bank = true
+            elseif HOUSE_CHEST_BAGS[activeBankingBag] then
+                opts.houseBag = activeBankingBag
             end
-        end)
-    end
+            AC:ScheduleLiveInventorySync(opts)
+        elseif bagId == BAG_BANK or bagId == BAG_SUBSCRIBER_BANK or bagId == BAG_VIRTUAL then
+            AC:ScheduleLiveInventorySync({ bank = true, char = true })
+        elseif HOUSE_CHEST_BAGS[bagId] then
+            AC:ScheduleLiveInventorySync({ houseBag = bagId, char = true })
+        end
+    end)
+    EVENT_MANAGER:AddFilterForEvent(AC.name, EVENT_INVENTORY_SINGLE_SLOT_UPDATE, REGISTER_FILTER_INVENTORY_UPDATE_REASON, INVENTORY_UPDATE_REASON_DEFAULT)
 
     -- Live currency updates (gold banked/withdrawn, AP, Tel Var, vouchers, transmutes, etc.)
-    if EVENT_CURRENCY_UPDATE then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CURRENCY_UPDATE, function()
-            if not initialScanComplete then return end
-            AC:ScheduleLiveInventorySync({ char = true, bank = true })
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CURRENCY_UPDATE, function()
+        if not initialScanComplete then return end
+        AC:ScheduleLiveInventorySync({ char = true, bank = true })
+    end)
 
     -- Guild Banks (also rescan character backpack & furnishings on item deposit/withdrawal)
-    if EVENT_GUILD_BANK_ITEMS_READY then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_GUILD_BANK_ITEMS_READY, function()
-            AC:CatalogGuildBank()
-            AC:CatalogFurnishings()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_OPEN_GUILD_BANK then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_OPEN_GUILD_BANK, function()
-            zo_callLater(function() AC:CatalogGuildBank() end, 500)
-        end)
-    end
-    if EVENT_GUILD_BANK_SELECTED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_GUILD_BANK_SELECTED, function()
-            zo_callLater(function() AC:CatalogGuildBank() end, 500)
-        end)
-    end
-    if EVENT_GUILD_BANK_ITEM_ADDED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_GUILD_BANK_ITEM_ADDED, function()
-            AC:ScheduleGuildBankSync()
-        end)
-    end
-    if EVENT_GUILD_BANK_ITEM_REMOVED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_GUILD_BANK_ITEM_REMOVED, function()
-            AC:ScheduleGuildBankSync()
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_GUILD_BANK_ITEMS_READY, function()
+        AC:CatalogGuildBank()
+        AC:CatalogFurnishings()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_OPEN_GUILD_BANK, function()
+        zo_callLater(function() AC:CatalogGuildBank() end, 500)
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_GUILD_BANK_SELECTED, function()
+        zo_callLater(function() AC:CatalogGuildBank() end, 500)
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_GUILD_BANK_ITEM_ADDED, function()
+        AC:ScheduleGuildBankSync()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_GUILD_BANK_ITEM_REMOVED, function()
+        AC:ScheduleGuildBankSync()
+    end)
 
     -- Trading House (Guild Store active listings & kiosk tracking)
-    if EVENT_OPEN_TRADING_HOUSE then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_OPEN_TRADING_HOUSE, function()
-            AC:CatalogGuildKiosks()
-            AC:ScheduleTradingHouseSync(false)
-        end)
-    end
-    if EVENT_TRADING_HOUSE_STATUS_RECEIVED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_TRADING_HOUSE_STATUS_RECEIVED, function()
-            if RequestTradingHouseListings then
-                pcall(RequestTradingHouseListings)
-            end
-            AC:ScheduleTradingHouseSync(false)
-        end)
-    end
-    if EVENT_TRADING_HOUSE_RESPONSE_RECEIVED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_TRADING_HOUSE_RESPONSE_RECEIVED, function(_, responseType, result)
-            if not TRADING_HOUSE_RESULT_SUCCESS or result == TRADING_HOUSE_RESULT_SUCCESS then
-                AC:ScheduleTradingHouseSync(true)
-            end
-        end)
-    end
-    if EVENT_CLOSE_TRADING_HOUSE then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CLOSE_TRADING_HOUSE, function()
-            AC:ScanActiveTradingHouseListings(false)
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_OPEN_TRADING_HOUSE, function()
+        AC:CatalogGuildKiosks()
+        AC:ScheduleTradingHouseSync(false)
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_TRADING_HOUSE_STATUS_RECEIVED, function()
+        RequestTradingHouseListings()
+        AC:ScheduleTradingHouseSync(false)
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_TRADING_HOUSE_RESPONSE_RECEIVED, function(_, _, result)
+        if not TRADING_HOUSE_RESULT_SUCCESS or result == TRADING_HOUSE_RESULT_SUCCESS then
+            AC:ScheduleTradingHouseSync(true)
+        end
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CLOSE_TRADING_HOUSE, function()
+        AC:ScanActiveTradingHouseListings(false)
+    end)
 
     -- Live updates: Motifs & Recipes
     EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_STYLE_LEARNED, function()
@@ -2719,70 +2519,52 @@ local function OnAddOnLoaded(event, addonName)
     end)
 
     -- Live updates: Antiquities Leads & Codex
-    if EVENT_ANTIQUITY_LEAD_ACQUIRED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ANTIQUITY_LEAD_ACQUIRED, function()
-            AC:CatalogAntiquityLeads()
-            AC:CatalogAntiquitiesCodex()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_ANTIQUITY_DIGGING_EXIT then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ANTIQUITY_DIGGING_EXIT, function()
-            AC:CatalogAntiquityLeads()
-            AC:CatalogAntiquitiesCodex()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ANTIQUITY_LEAD_ACQUIRED, function()
+        AC:CatalogAntiquityLeads()
+        AC:CatalogAntiquitiesCodex()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ANTIQUITY_DIGGING_EXIT, function()
+        AC:CatalogAntiquityLeads()
+        AC:CatalogAntiquitiesCodex()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
 
     -- Live updates: Item Set Collections & Lorebooks
-    if EVENT_ITEM_SET_COLLECTION_UPDATED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ITEM_SET_COLLECTION_UPDATED, function()
-            AC:CatalogSetCollections()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_LORE_BOOK_LEARNED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_LORE_BOOK_LEARNED, function()
-            local charId = GetCurrentCharacterId()
-            if AC.savedVars.characters[charId] then
-                AC.savedVars.characters[charId].lorebooks = ScanLorebooks()
-                AC.savedVars.characters[charId].lastSeen = GetTimeStamp()
-            end
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ITEM_SET_COLLECTION_UPDATED, function()
+        AC:CatalogSetCollections()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_LORE_BOOK_LEARNED, function()
+        local charId = GetCurrentCharacterId()
+        if AC.savedVars.characters[charId] then
+            AC.savedVars.characters[charId].lorebooks = ScanLorebooks()
+            AC.savedVars.characters[charId].lastSeen = GetTimeStamp()
+        end
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
 
     -- Live updates: Collectibles (mounts, pets, houses, costumes, etc.)
-    if EVENT_COLLECTION_UPDATED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_COLLECTION_UPDATED, function()
-            AC:CatalogCollectibles()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_HOUSING_PRIMARY_RESIDENCE_SET then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_HOUSING_PRIMARY_RESIDENCE_SET, function()
-            AC:CatalogCollectibles()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_HOUSING_FURNITURE_PLACED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_HOUSING_FURNITURE_PLACED, function()
-            AC:SchedulePlacedFurnishingsSync()
-        end)
-    end
-    if EVENT_HOUSING_FURNITURE_REMOVED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_HOUSING_FURNITURE_REMOVED, function()
-            AC:SchedulePlacedFurnishingsSync()
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_COLLECTION_UPDATED, function()
+        AC:CatalogCollectibles()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_HOUSING_PRIMARY_RESIDENCE_SET, function()
+        AC:CatalogCollectibles()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_HOUSING_FURNITURE_PLACED, function()
+        AC:SchedulePlacedFurnishingsSync()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_HOUSING_FURNITURE_REMOVED, function()
+        AC:SchedulePlacedFurnishingsSync()
+    end)
 
     -- Live updates: Achievements
-    if EVENT_ACHIEVEMENT_AWARDED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ACHIEVEMENT_AWARDED, function()
-            AC:CatalogAchievements()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ACHIEVEMENT_AWARDED, function()
+        AC:CatalogAchievements()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
 
     -- Live updates: Trait Research and mount training
     EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_SMITHING_TRAIT_RESEARCH_STARTED, function()
@@ -2837,67 +2619,42 @@ local function OnAddOnLoaded(event, addonName)
         AC.savedVars.lastUpdated = GetTimeStamp()
     end
 
-    if EVENT_COMPANION_ACTIVATED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_COMPANION_ACTIVATED, RefreshCharacterCompanion)
-    end
-    if EVENT_COMPANION_RAPPORT_UPDATE then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_COMPANION_RAPPORT_UPDATE, RefreshCharacterCompanion)
-    end
-    if EVENT_COMPANION_EXPERIENCE_GAIN then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_COMPANION_EXPERIENCE_GAIN, RefreshCharacterCompanion)
-    end
-    if EVENT_MAIL_INBOX_UPDATE then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_MAIL_INBOX_UPDATE, function()
-            AC:CatalogMailbox()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_TIMED_ACTIVITY_PROGRESS_UPDATED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_TIMED_ACTIVITY_PROGRESS_UPDATED, function()
-            AC:CatalogLiveActivities()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_PROMOTIONAL_EVENTS_ACTIVITY_TRACKING_UPDATED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_PROMOTIONAL_EVENTS_ACTIVITY_TRACKING_UPDATED, function()
-            AC:CatalogLiveActivities()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_DAILY_LOGIN_REWARDS_CLAIMED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_DAILY_LOGIN_REWARDS_CLAIMED, function()
-            AC:CatalogLiveActivities()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_CRAFTED_ABILITY_LOCK_STATE_CHANGED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CRAFTED_ABILITY_LOCK_STATE_CHANGED, function()
-            AC:CatalogScribing()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_CRAFTED_ABILITY_SCRIPT_LOCK_STATE_CHANGED then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CRAFTED_ABILITY_SCRIPT_LOCK_STATE_CHANGED, function()
-            AC:CatalogScribing()
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-    if EVENT_ARMORY_BUILD_RESTORE_RESPONSE then
-        EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ARMORY_BUILD_RESTORE_RESPONSE, function()
-            local charId = GetCurrentCharacterId()
-            if AC.savedVars.characters[charId] then
-                AC.savedVars.characters[charId].armoryBuilds = ScanArmoryBuilds()
-                AC.savedVars.characters[charId].build = ScanBuildAndSets()
-                AC.savedVars.characters[charId].lastSeen = GetTimeStamp()
-            end
-            AC.savedVars.lastUpdated = GetTimeStamp()
-        end)
-    end
-end
-
--- Manual force-rescan slash command
-SLASH_COMMANDS["/catalog"] = function()
-    AC:RunFullScan(true)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_COMPANION_ACTIVATED, RefreshCharacterCompanion)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_COMPANION_RAPPORT_UPDATE, RefreshCharacterCompanion)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_COMPANION_EXPERIENCE_GAIN, RefreshCharacterCompanion)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_MAIL_INBOX_UPDATE, function()
+        AC:CatalogMailbox()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_TIMED_ACTIVITY_PROGRESS_UPDATED, function()
+        AC:CatalogLiveActivities()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_PROMOTIONAL_EVENTS_ACTIVITY_TRACKING_UPDATED, function()
+        AC:CatalogLiveActivities()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_DAILY_LOGIN_REWARDS_CLAIMED, function()
+        AC:CatalogLiveActivities()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CRAFTED_ABILITY_LOCK_STATE_CHANGED, function()
+        AC:CatalogScribing()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_CRAFTED_ABILITY_SCRIPT_LOCK_STATE_CHANGED, function()
+        AC:CatalogScribing()
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
+    EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ARMORY_BUILD_RESTORE_RESPONSE, function()
+        local charId = GetCurrentCharacterId()
+        if AC.savedVars.characters[charId] then
+            AC.savedVars.characters[charId].armoryBuilds = ScanArmoryBuilds()
+            AC.savedVars.characters[charId].build = ScanBuildAndSets()
+            AC.savedVars.characters[charId].lastSeen = GetTimeStamp()
+        end
+        AC.savedVars.lastUpdated = GetTimeStamp()
+    end)
 end
 
 EVENT_MANAGER:RegisterForEvent(AC.name, EVENT_ADD_ON_LOADED, OnAddOnLoaded)

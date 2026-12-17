@@ -12,12 +12,10 @@ Install via **Minion**, or extract the `AccountCataloger/` folder from the relea
 Documents\Elder Scrolls Online\live\AddOns\AccountCataloger\
 ├── AccountCataloger.txt
 ├── AccountCataloger.lua
-├── uesp_mount_tiers.json
 ├── README.md
 ├── LICENSE
 └── Client\
-    ├── ElderAlmanac.exe
-    └── ElderAlmanac.exe.config
+    └── ElderAlmanac.exe
 ```
 
 ### Launching Elder Almanac

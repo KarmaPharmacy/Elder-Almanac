@@ -83,6 +83,7 @@ $BadSidecars = Get-ChildItem -Path $ClientDir -File | Where-Object { $_.Extensio
 if ($BadSidecars.Count -gt 0) {
     throw "Unexpected sidecar DLL/PDB files in Client/: $($BadSidecars.Name -join ', ')"
 }
+Get-ChildItem -Path $ClientDir -Filter "*.config" -File | Remove-Item -Force
 
 if (-not $SkipTests) {
     Write-Host "[*] Running xUnit verification suite..."
@@ -103,7 +104,6 @@ try {
     $releaseRootFiles = @(
         "AccountCataloger.txt",
         "AccountCataloger.lua",
-        "uesp_mount_tiers.json",
         "README.md",
         "LICENSE"
     )

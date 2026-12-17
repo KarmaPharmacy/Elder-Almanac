@@ -76,6 +76,8 @@ namespace AccountCataloger.Tests
 
             Assert.Equal("AccountCatalogerVars", headers["SavedVariables"]);
             Assert.True(int.TryParse(headers["AddOnVersion"], out int ver) && ver > 0);
+            string[] apiVersions = headers["APIVersion"].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            Assert.InRange(apiVersions.Length, 1, 2);
             Assert.NotEmpty(codeFiles);
             foreach (string f in codeFiles)
                 Assert.True(File.Exists(Path.Combine(root, f)), $"Missing manifest Lua file: {f}");
@@ -121,6 +123,7 @@ namespace AccountCataloger.Tests
 
             Assert.DoesNotContain(files, f => f != null && f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
             Assert.DoesNotContain(files, f => f != null && f.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(files, f => f != null && f.EndsWith(".config", StringComparison.OrdinalIgnoreCase));
         }
 
         [Fact]
@@ -189,9 +192,12 @@ namespace AccountCataloger.Tests
             string lbBody = lua.Substring(lbStart, lbEnd - lbStart);
             Assert.Contains("motif", lbBody, StringComparison.OrdinalIgnoreCase);
 
-            // Ensure slash command & SavedVariables key are preserved intact
+            // Ensure slash command, local namespace, event filter, & SavedVariables key are preserved cleanly
             Assert.Contains("ZO_SavedVars:NewAccountWide(\"AccountCatalogerVars\"", lua);
             Assert.Contains("SLASH_COMMANDS[\"/catalog\"]", lua);
+            Assert.Contains("local AccountCataloger = {", lua);
+            Assert.Contains("EVENT_MANAGER:AddFilterForEvent(AC.name, EVENT_INVENTORY_SINGLE_SLOT_UPDATE", lua);
+            Assert.DoesNotContain("pcall(", lua);
         }
     }
 }
