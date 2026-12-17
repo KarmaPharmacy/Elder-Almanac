@@ -106,6 +106,51 @@
                                 </Style>
                             </Button.Style>
                         </Button>
+                        <StackPanel Orientation="Horizontal" Margin="14,0,0,0"
+                                    Visibility="{Binding IsAntiquitiesCodexFilterVisible, Converter={StaticResource BoolToVis}}">
+                            <Button Content="Discovered" Padding="10,5" Margin="0,0,6,0"
+                                    Command="{Binding SetCodexStatusFilterCommand}" CommandParameter="Discovered">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCodexFilterDiscovered}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                                <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                                <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="Mastered" Padding="10,5" Margin="0,0,6,0"
+                                    Command="{Binding SetCodexStatusFilterCommand}" CommandParameter="Mastered">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCodexFilterMastered}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                                <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                                <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                            <Button Content="All" Padding="10,5"
+                                    Command="{Binding SetCodexStatusFilterCommand}" CommandParameter="All">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource SecondaryDarkButtonStyle}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCodexFilterAll}" Value="True">
+                                                <Setter Property="BorderBrush" Value="{StaticResource BrassGoldBrush}" />
+                                                <Setter Property="Foreground" Value="{StaticResource BrassGoldBrightBrush}" />
+                                                <Setter Property="Background" Value="{StaticResource BrassSoftBrush}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,16,0"

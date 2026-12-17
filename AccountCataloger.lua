@@ -683,41 +683,60 @@ end
 
 local function ScanZoneCompletion()
     local zones = {}
+    local seenZoneIds = {}
+
     local function readPair(zoneId, compType)
         local done = GetNumCompletedZoneActivitiesForZoneCompletionType(zoneId, compType)
         local total = GetNumZoneActivitiesForZoneCompletionType(zoneId, compType)
         return tonumber(done) or 0, tonumber(total) or 0
     end
 
-    for zoneId in ZONE_STORIES_MANAGER:ZoneListIterator() do
-        if zoneId and zoneId > 0 then
-            local zName = zo_strformat("<<1>>", GetZoneNameById(zoneId))
-            local sD, sT = readPair(zoneId, ZONE_COMPLETION_TYPE_PRIORITY_QUESTS)
-            local wD, wT = readPair(zoneId, ZONE_COMPLETION_TYPE_WAYSHRINES)
-            local dD, dT = readPair(zoneId, ZONE_COMPLETION_TYPE_DELVES)
-            local pD, pT = readPair(zoneId, ZONE_COMPLETION_TYPE_PUBLIC_DUNGEONS)
-            local eD, eT = readPair(zoneId, ZONE_COMPLETION_TYPE_WORLD_EVENTS)
-            local bD, bT = readPair(zoneId, ZONE_COMPLETION_TYPE_GROUP_BOSSES)
-            local kD, kT = readPair(zoneId, ZONE_COMPLETION_TYPE_SKYSHARDS)
-            local mD, mT = readPair(zoneId, ZONE_COMPLETION_TYPE_MAGES_GUILD_BOOKS)
+    local function tryAddZone(zoneId)
+        if not zoneId or zoneId <= 0 or seenZoneIds[zoneId] then
+            return
+        end
+        seenZoneIds[zoneId] = true
 
-            local anyTotal = sT + wT + dT + pT + eT + bT + kT + mT
-            if zName ~= "" and anyTotal > 0 then
-                table.insert(zones, {
-                    zoneId = zoneId,
-                    name = zName,
-                    storyDone = sD, storyTotal = sT,
-                    wayshrinesDone = wD, wayshrinesTotal = wT,
-                    delvesDone = dD, delvesTotal = dT,
-                    pubDone = pD, pubTotal = pT,
-                    eventsDone = eD, eventsTotal = eT,
-                    bossesDone = bD, bossesTotal = bT,
-                    skyshardsDone = kD, skyshardsTotal = kT,
-                    booksDone = mD, booksTotal = mT,
-                })
-            end
+        local zName = zo_strformat("<<1>>", GetZoneNameById(zoneId))
+        local sD, sT = readPair(zoneId, ZONE_COMPLETION_TYPE_PRIORITY_QUESTS)
+        local wD, wT = readPair(zoneId, ZONE_COMPLETION_TYPE_WAYSHRINES)
+        local dD, dT = readPair(zoneId, ZONE_COMPLETION_TYPE_DELVES)
+        local pD, pT = readPair(zoneId, ZONE_COMPLETION_TYPE_PUBLIC_DUNGEONS)
+        local eD, eT = readPair(zoneId, ZONE_COMPLETION_TYPE_WORLD_EVENTS)
+        local bD, bT = readPair(zoneId, ZONE_COMPLETION_TYPE_GROUP_BOSSES)
+        local kD, kT = readPair(zoneId, ZONE_COMPLETION_TYPE_SKYSHARDS)
+        local mD, mT = readPair(zoneId, ZONE_COMPLETION_TYPE_MAGES_GUILD_BOOKS)
+
+        local anyTotal = sT + wT + dT + pT + eT + bT + kT + mT
+        if zName ~= "" and anyTotal > 0 then
+            table.insert(zones, {
+                zoneId = zoneId,
+                name = zName,
+                storyDone = sD, storyTotal = sT,
+                wayshrinesDone = wD, wayshrinesTotal = wT,
+                delvesDone = dD, delvesTotal = dT,
+                pubDone = pD, pubTotal = pT,
+                eventsDone = eD, eventsTotal = eT,
+                bossesDone = bD, bossesTotal = bT,
+                skyshardsDone = kD, skyshardsTotal = kT,
+                booksDone = mD, booksTotal = mT,
+            })
         end
     end
+
+    for k, zoneData in ZONE_STORIES_MANAGER:ZoneListIterator() do
+        if type(zoneData) == "table" then
+            tryAddZone(zoneData.id or zoneData.zoneId)
+        elseif type(k) == "number" then
+            tryAddZone(k)
+        end
+    end
+
+    local numZones = GetNumZones()
+    for zoneIndex = 0, numZones do
+        tryAddZone(GetZoneId(zoneIndex))
+    end
+
     return zones
 end
 
@@ -1129,6 +1148,22 @@ function AC:ScanActiveTradingHouseListings(allowEmpty)
     self.savedVars.lastUpdated = now
 end
 
+local ANTIQUITY_QUALITY_LABELS = {
+    [1] = "Simple",
+    [2] = "Intermediate",
+    [3] = "Advanced",
+    [4] = "Master",
+    [5] = "Ultimate",
+}
+
+local function FormatAntiquityDifficulty(quality)
+    local label = zo_strformat("<<1>>", GetString("SI_ANTIQUITYQUALITY", quality))
+    if label == "" then
+        label = ANTIQUITY_QUALITY_LABELS[quality] or "Standard"
+    end
+    return label
+end
+
 function AC:CatalogAntiquityLeads()
     local activeLeads = {}
     local antiquityId = GetNextAntiquityId(nil)
@@ -1143,7 +1178,7 @@ function AC:CatalogAntiquityLeads()
                 id = antiquityId,
                 name = zo_strformat("<<1>>", GetAntiquityName(antiquityId)),
                 zone = zo_strformat("<<1>>", GetZoneNameById(zoneId)),
-                difficulty = zo_strformat("<<1>>", GetString("SI_ANTIQUITYQUALITY", quality)),
+                difficulty = FormatAntiquityDifficulty(quality),
                 numRecovered = GetNumAntiquitiesRecovered(antiquityId),
                 expiresAt = GetTimeStamp() + (remainingSec or 0),
             })
@@ -1164,18 +1199,6 @@ function AC:CatalogAntiquitiesCodex()
     local antiquityId = GetNextAntiquityId(nil)
     while antiquityId do
         totalEntries = totalEntries + 1
-        local name = zo_strformat("<<1>>", GetAntiquityName(antiquityId))
-        local zoneId = GetAntiquityZoneId(antiquityId)
-        local zoneName = (zoneId > 0) and zo_strformat("<<1>>", GetZoneNameById(zoneId)) or ""
-        local quality = GetAntiquityQuality(antiquityId)
-        local difficulty = GetString("SI_ANTIQUITYQUALITY", quality)
-
-        local setName = ""
-        local antData = ANTIQUITY_DATA_MANAGER:GetAntiquityData(antiquityId)
-        local setData = antData and antData:GetAntiquitySetData()
-        if setData then
-            setName = zo_strformat("<<1>>", setData:GetName())
-        end
 
         local recovered = GetNumAntiquitiesRecovered(antiquityId)
         local loreTotal = GetNumAntiquityLoreEntries(antiquityId)
@@ -1188,17 +1211,31 @@ function AC:CatalogAntiquitiesCodex()
         end
         recoveredTotal = recoveredTotal + recovered
 
-        table.insert(codexEntries, {
-            id = antiquityId,
-            name = name,
-            zone = zoneName,
-            difficulty = zo_strformat("<<1>>", difficulty),
-            setName = setName,
-            numRecovered = recovered,
-            loreAcquired = loreAcquired,
-            loreTotal = loreTotal,
-            hasLead = hasLead or nil,
-        })
+        if recovered > 0 or loreAcquired > 0 or hasLead then
+            local name = zo_strformat("<<1>>", GetAntiquityName(antiquityId))
+            local zoneId = GetAntiquityZoneId(antiquityId)
+            local zoneName = (zoneId > 0) and zo_strformat("<<1>>", GetZoneNameById(zoneId)) or ""
+            local quality = GetAntiquityQuality(antiquityId)
+
+            local setName = ""
+            local antData = ANTIQUITY_DATA_MANAGER:GetAntiquityData(antiquityId)
+            local setData = antData and antData:GetAntiquitySetData()
+            if setData then
+                setName = zo_strformat("<<1>>", setData:GetName())
+            end
+
+            table.insert(codexEntries, {
+                id = antiquityId,
+                name = name,
+                zone = zoneName,
+                difficulty = FormatAntiquityDifficulty(quality),
+                setName = setName,
+                numRecovered = recovered,
+                loreAcquired = loreAcquired,
+                loreTotal = loreTotal,
+                hasLead = hasLead or nil,
+            })
+        end
 
         antiquityId = GetNextAntiquityId(antiquityId)
     end

@@ -16,6 +16,9 @@ All notable changes to **Elder Almanac (`AccountCataloger`)** are documented in 
 - **Multi-Account Merge Safety & Filtering Enhancements:** Timestamped per-`(Server, Account)` snapshot caching under `%LocalAppData%\AccountCataloger\account_snapshots\` to prevent stale cross-account overwrites, finer Collectibles sorting, and Gear Set Bonuses display in the Lightbox popup.
 
 ### Fixed
+- **Zone Completion & Antiquities Codex Scanning:**
+  - Fixed `ScanZoneCompletion()` reading `ZONE_STORIES_MANAGER:ZoneListIterator()` ordinal table indices as zone IDs (which only matched a handful of zones); now extracts zone IDs from `zoneData.id` and scans all game zones via `GetNumZones()` / `GetZoneId()`, sorted by progressed zones first.
+  - Filtered `CatalogAntiquitiesCodex()` and default Codex UI view (`Discovered | Mastered | All`) so undiscovered antiquities do not flood the list while keeping accurate `totalEntries` summary counts, and added difficulty label fallbacks (`Simple`–`Ultimate`).
 - **UESP Image Fetching Reliability (`UespImageService`):**
   - Routes `images.uesp.net` requests through `https://i0.wp.com/...` first (avoiding direct Cloudflare `HTTP 403` rejections) with direct fallback, TLS 1.2 + higher connection limit, PNG/JPEG/GIF validation (rejecting unsupported WebP payloads), in-flight request coalescing, batched index saves, and exponential backoff retries with a 600s TTL negative cache.
   - Upgraded MediaWiki asset resolution with `pageimages|images` fallback, scored item-asset selection, and equipment-slot style fallback.

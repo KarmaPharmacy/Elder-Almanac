@@ -273,6 +273,7 @@ namespace AccountCataloger.Core.ViewModels
         private string _locationFilter = "All Locations";
         private string _activeQuickPill = "All";
         private string _antiquitiesSubMode = "Leads";
+        private string _codexStatusFilter = "Discovered";
         private string _furnishingsSubMode = "Storage";
         private string _motifsSubMode = "Crafting";
         private string _motifStatusFilter = "All";
@@ -395,6 +396,11 @@ namespace AccountCataloger.Core.ViewModels
             {
                 if (p is string m && (m == "Leads" || m == "Codex"))
                     AntiquitiesSubMode = m;
+            });
+            SetCodexStatusFilterCommand = new RelayCommand(p =>
+            {
+                if (p is string f && (f == "Discovered" || f == "Mastered" || f == "All"))
+                    CodexStatusFilter = f;
             });
             SetFurnishingsSubModeCommand = new RelayCommand(p =>
             {
@@ -540,6 +546,7 @@ namespace AccountCataloger.Core.ViewModels
         public RelayCommand PreviousPreviewCommand { get; }
         public RelayCommand ToggleHideCurrentPreviewCommand { get; }
         public RelayCommand SetAntiquitiesSubModeCommand { get; }
+        public RelayCommand SetCodexStatusFilterCommand { get; }
         public RelayCommand SetFurnishingsSubModeCommand { get; }
         public RelayCommand SetMotifsSubModeCommand { get; }
         public RelayCommand SetMotifStatusFilterCommand { get; }
@@ -670,6 +677,7 @@ namespace AccountCataloger.Core.ViewModels
                     OnPropertyChanged(nameof(IsAntiquitiesSection));
                     OnPropertyChanged(nameof(IsAntiquitiesLeadsTableVisible));
                     OnPropertyChanged(nameof(IsAntiquitiesCodexTableVisible));
+                    OnPropertyChanged(nameof(IsAntiquitiesCodexFilterVisible));
                     OnPropertyChanged(nameof(IsFurnishingsSection));
                     OnPropertyChanged(nameof(IsMotifsSection));
                     OnPropertyChanged(nameof(IsMotifsTableVisible));
@@ -753,6 +761,7 @@ namespace AccountCataloger.Core.ViewModels
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(IsAntiquitiesLeadsMode));
                     OnPropertyChanged(nameof(IsAntiquitiesCodexMode));
+                    OnPropertyChanged(nameof(IsAntiquitiesCodexFilterVisible));
                     OnPropertyChanged(nameof(IsAntiquitiesLeadsTableVisible));
                     OnPropertyChanged(nameof(IsAntiquitiesCodexTableVisible));
                     OnPropertyChanged(nameof(ShowCodexLegacyBanner));
@@ -763,6 +772,30 @@ namespace AccountCataloger.Core.ViewModels
         }
         public bool IsAntiquitiesLeadsMode => _antiquitiesSubMode == "Leads";
         public bool IsAntiquitiesCodexMode => _antiquitiesSubMode == "Codex";
+        public bool IsAntiquitiesCodexFilterVisible => _selectedNavKey == "Antiquities" && _antiquitiesSubMode == "Codex";
+
+        public string CodexStatusFilter
+        {
+            get => _codexStatusFilter;
+            set
+            {
+                string next = string.Equals(value, "Mastered", StringComparison.OrdinalIgnoreCase) ? "Mastered"
+                    : string.Equals(value, "All", StringComparison.OrdinalIgnoreCase) ? "All"
+                    : "Discovered";
+                if (_codexStatusFilter != next)
+                {
+                    _codexStatusFilter = next;
+                    OnPropertyChanged();
+                    OnPropertyChanged(nameof(IsCodexFilterDiscovered));
+                    OnPropertyChanged(nameof(IsCodexFilterMastered));
+                    OnPropertyChanged(nameof(IsCodexFilterAll));
+                    RebuildFilteredViews();
+                }
+            }
+        }
+        public bool IsCodexFilterDiscovered => _codexStatusFilter == "Discovered";
+        public bool IsCodexFilterMastered => _codexStatusFilter == "Mastered";
+        public bool IsCodexFilterAll => _codexStatusFilter == "All";
 
         public bool IsFurnishingsSection => _selectedNavKey == "Furnishings";
         public string FurnishingsSubMode
@@ -2754,6 +2787,9 @@ namespace AccountCataloger.Core.ViewModels
 
             FilteredCodex = _vault.AntiquityCodex
                 .Where(c => ScopeMatches(c.Server, c.Account) &&
+                            (_codexStatusFilter == "All" ||
+                             (_codexStatusFilter == "Mastered" && c.IsMastered) ||
+                             (_codexStatusFilter == "Discovered" && c.IsDiscovered)) &&
                             (!hasQ || c.Name.ToLowerInvariant().Contains(q) || c.Zone.ToLowerInvariant().Contains(q) || c.SetName.ToLowerInvariant().Contains(q) || c.Difficulty.ToLowerInvariant().Contains(q)))
                 .OrderByDescending(c => c.HasActiveLead)
                 .ThenByDescending(c => c.DifficultyRank)
@@ -2828,6 +2864,9 @@ namespace AccountCataloger.Core.ViewModels
             FilteredZoneCompletions = _vault.ZoneCompletions
                 .Where(z => ScopeMatches(z.Server, z.Account) &&
                             (!hasQ || z.ZoneName.ToLowerInvariant().Contains(q) || z.BestCharacterName.ToLowerInvariant().Contains(q)))
+                .OrderByDescending(z => z.CompletedActivities > 0)
+                .ThenByDescending(z => z.CompletionPercent)
+                .ThenBy(z => z.ZoneName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
             FilteredCadwellZones = _vault.CadwellZones

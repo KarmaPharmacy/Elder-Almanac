@@ -519,6 +519,7 @@ namespace AccountCataloger.Core.Models
         public int LoreAcquired { get; set; }
         public int LoreTotal { get; set; }
         public bool HasActiveLead { get; set; }
+        public bool IsDiscovered => NumRecovered > 0 || LoreAcquired > 0 || HasActiveLead;
         public bool IsMastered => (LoreTotal > 0 && LoreAcquired >= LoreTotal) || (LoreTotal == 0 && NumRecovered >= 3);
         public string LoreProgressText => $"{LoreAcquired} / {LoreTotal}";
         public string AccentColor { get; set; } = "#C89B3C";

@@ -197,6 +197,9 @@ namespace AccountCataloger.Tests
             Assert.Contains("SLASH_COMMANDS[\"/catalog\"]", lua);
             Assert.Contains("local AccountCataloger = {", lua);
             Assert.Contains("EVENT_MANAGER:AddFilterForEvent(AC.name, EVENT_INVENTORY_SINGLE_SLOT_UPDATE", lua);
+            Assert.Contains("GetNumZones()", lua);
+            Assert.Contains("GetZoneId(", lua);
+            Assert.Contains("if recovered > 0 or loreAcquired > 0 or hasLead then", lua);
             Assert.DoesNotContain("pcall(", lua);
         }
     }

@@ -4,6 +4,7 @@ using System.Linq;
 using AccountCataloger.Core.Models;
 using AccountCataloger.Core.Parsing;
 using AccountCataloger.Core.Services;
+using AccountCataloger.Core.ViewModels;
 using Xunit;
 
 namespace AccountCataloger.Tests
@@ -173,6 +174,57 @@ AccountCatalogerVars = {
             finally
             {
                 if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
+            }
+        }
+
+        [Fact]
+        public void FilteredCodex_DefaultsToDiscoveredOnlyAndSupportsMasteredAndAllFilters()
+        {
+            const string lua = @"
+AccountCatalogerVars = {
+    [""NA Megaserver""] = {
+        [""@Tester""] = {
+            [""$AccountWide""] = {
+                [""lastUpdated""] = 1796000000,
+                [""characters""] = { [""1""] = { [""name""] = ""Scholar"" } },
+                [""antiquityCodex""] = {
+                    [""summary""] = { [""totalEntries""] = 4, [""startedEntries""] = 2, [""masteredEntries""] = 1, [""recoveredTotal""] = 3 },
+                    [""entries""] = {
+                        { [""id""] = 1, [""name""] = ""Undiscovered Ancestral Orc Axe"", [""zone""] = ""Stros M'Kai"", [""difficulty""] = ""Simple"", [""numRecovered""] = 0, [""loreAcquired""] = 0, [""loreTotal""] = 1 },
+                        { [""id""] = 2, [""name""] = ""Started Oakensoul Band"", [""zone""] = ""High Isle"", [""difficulty""] = ""Ultimate"", [""numRecovered""] = 1, [""loreAcquired""] = 1, [""loreTotal""] = 3 },
+                        { [""id""] = 3, [""name""] = ""Mastered Velothi Painting"", [""zone""] = ""Telvanni"", [""difficulty""] = ""Master"", [""numRecovered""] = 2, [""loreAcquired""] = 2, [""loreTotal""] = 2 },
+                        { [""id""] = 4, [""name""] = ""Active Lead Relic"", [""zone""] = ""Deshaan"", [""difficulty""] = ""Advanced"", [""numRecovered""] = 0, [""loreAcquired""] = 0, [""loreTotal""] = 1, [""hasLead""] = true },
+                    },
+                },
+            },
+        },
+    },
+}";
+            string tempDir = Path.Combine(Path.GetTempPath(), "ac_codex_flt_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try
+            {
+                string luaPath = Path.Combine(tempDir, "AccountCataloger.lua");
+                string prefsPath = Path.Combine(tempDir, "prefs.json");
+                File.WriteAllText(luaPath, lua);
+
+                using var vm = new MainViewModel(prefsPath, autoStartWatcher: false);
+                vm.LoadDataFromFiles(luaPath, null);
+
+                Assert.Equal("Discovered", vm.CodexStatusFilter);
+                Assert.Equal(3, vm.FilteredCodex.Count);
+                Assert.DoesNotContain(vm.FilteredCodex, c => c.Name == "Undiscovered Ancestral Orc Axe");
+
+                vm.CodexStatusFilter = "Mastered";
+                var single = Assert.Single(vm.FilteredCodex);
+                Assert.Equal("Mastered Velothi Painting", single.Name);
+
+                vm.CodexStatusFilter = "All";
+                Assert.Equal(4, vm.FilteredCodex.Count);
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
             }
         }
     }
