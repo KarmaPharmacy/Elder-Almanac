@@ -105,6 +105,7 @@ try {
         "AccountCataloger.txt",
         "AccountCataloger.lua",
         "README.md",
+        "CHANGELOG.md",
         "LICENSE"
     )
     foreach ($rel in $releaseRootFiles) {
