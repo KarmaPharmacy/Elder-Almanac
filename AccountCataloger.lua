@@ -1046,7 +1046,7 @@ function AC:CatalogGuildKiosks()
             if type(rawKiosk) == "string" and rawKiosk ~= "" then
                 kioskName = zo_strformat("<<1>>", rawKiosk)
             end
-            local maxSlots = GetMaxTradingHouseListings()
+            local maxSlots = (type(GetMaxTradingHouseListings) == "function" and GetMaxTradingHouseListings()) or 30
             self.savedVars.guildRosterInfo[guildId] = {
                 guildId = guildId,
                 guildName = guildName,
@@ -1086,7 +1086,7 @@ function AC:ScanActiveTradingHouseListings(allowEmpty)
         kioskName = zo_strformat("<<1>>", rawKiosk)
     end
 
-    local maxSlots = GetMaxTradingHouseListings()
+    local maxSlots = (type(GetMaxTradingHouseListings) == "function" and GetMaxTradingHouseListings()) or 30
     local numListings = GetNumTradingHouseListings()
     if numListings == 0 and not allowEmpty and self.savedVars.tradingListings[guildId] and self.savedVars.tradingListings[guildId].listings and #self.savedVars.tradingListings[guildId].listings > 0 then
         return
@@ -1422,24 +1422,24 @@ function AC:CatalogSeasonTomes()
             end
         end
 
-        if rName == "" then
+        if rName == "" and type(GetChoiceRewardDisplayName) == "function" then
             rName = CleanText(GetChoiceRewardDisplayName(rewardId))
         end
-        if rName == "" then
+        if rName == "" and type(GetCollectibleRewardCollectibleId) == "function" then
             local cid = GetCollectibleRewardCollectibleId(rewardId)
             if cid and cid > 0 then
                 rName = CleanText(GetCollectibleName(cid))
                 rTypeName = "Collectible"
             end
         end
-        if rName == "" then
+        if rName == "" and type(GetAddCurrencyRewardInfo) == "function" then
             local curt = GetAddCurrencyRewardInfo(rewardId)
             if curt and curt > 0 then
                 rName = CleanText(GetCurrencyName(curt, false, false))
                 rTypeName = "Currency"
             end
         end
-        if rName == "" then
+        if rName == "" and type(GetItemRewardItemLink) == "function" then
             local link = GetItemRewardItemLink(rewardId)
             if link and link ~= "" then
                 rName = CleanText(GetItemLinkName(link))
@@ -1992,7 +1992,9 @@ function AC:CatalogPlacedFurnishings()
         local rawName, _, furnDataId = GetPlacedHousingFurnitureInfo(furnitureId)
         local cleanName = zo_strformat("<<1>>", rawName or "")
         if cleanName ~= "" then
-            local quality = GetPlacedHousingFurnitureDisplayQuality(furnitureId)
+            local quality = (type(GetPlacedHousingFurnitureDisplayQuality) == "function" and GetPlacedHousingFurnitureDisplayQuality(furnitureId))
+                or (type(GetPlacedHousingFurnitureQuality) == "function" and GetPlacedHousingFurnitureQuality(furnitureId))
+                or 1
 
             local itemLink, collectibleLink = GetPlacedFurnitureLink(furnitureId)
             itemLink = itemLink or ""
@@ -2263,7 +2265,7 @@ function AC:CatalogLiveActivities()
             local rId, qty, isMilestone = GetDailyLoginRewardInfoForCurrentMonth(day)
             local claimed = type(IsDailyLoginRewardInCurrentMonthClaimed) == "function" and IsDailyLoginRewardInCurrentMonthClaimed(day) == true
             local rName = "Day " .. tostring(day) .. " Reward"
-            if rId then
+            if rId and REWARDS_MANAGER and type(REWARDS_MANAGER["GetInfoForDailyLoginReward"]) == "function" then
                 local info = REWARDS_MANAGER:GetInfoForDailyLoginReward(rId, qty)
                 if info then
                     rName = zo_strformat("<<1>>", info.formattedName or info.name or rName)
