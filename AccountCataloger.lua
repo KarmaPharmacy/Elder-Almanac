@@ -2143,37 +2143,50 @@ function AC:CatalogLiveActivities()
     local dailyLogin = { month = 0, totalDays = 0, claimedCount = 0, claimableDay = 0, rewards = {} }
     local archive = { score = 0, arc = 0, cycle = 0, stage = 0, attemptsRemaining = 0, inArchive = false, archivalFortunes = 0 }
 
-    local dDone, dLim = TIMED_ACTIVITIES_MANAGER:GetTimedActivityTypeLimitInfo(TIMED_ACTIVITY_TYPE_DAILY)
-    endeavors.dailyDone = tonumber(dDone) or 0
-    endeavors.dailyLimit = tonumber(dLim) or 0
+    local limitFn = (type(GetTimedActivityTypeLimitInfo) == "function" and GetTimedActivityTypeLimitInfo)
+        or (TIMED_ACTIVITIES_MANAGER and type(TIMED_ACTIVITIES_MANAGER["GetTimedActivityTypeLimitInfo"]) == "function" and function(actType)
+            return TIMED_ACTIVITIES_MANAGER:GetTimedActivityTypeLimitInfo(actType)
+        end)
+        or nil
 
-    local wDone, wLim = TIMED_ACTIVITIES_MANAGER:GetTimedActivityTypeLimitInfo(TIMED_ACTIVITY_TYPE_WEEKLY)
-    endeavors.weeklyDone = tonumber(wDone) or 0
-    endeavors.weeklyLimit = tonumber(wLim) or 0
+    if limitFn then
+        local dDone, dLim = limitFn(TIMED_ACTIVITY_TYPE_DAILY)
+        endeavors.dailyDone = tonumber(dDone) or 0
+        endeavors.dailyLimit = tonumber(dLim) or 0
 
-    local numAct = GetNumTimedActivities()
-    for i = 1, numAct do
-        local aId = GetTimedActivityId(i)
-        local name = zo_strformat("<<1>>", GetTimedActivityName(i))
-        local desc = zo_strformat("<<1>>", GetTimedActivityDescription(i))
-        local aType = GetTimedActivityType(i)
-        local typeLabel = (aType == TIMED_ACTIVITY_TYPE_WEEKLY) and "Weekly" or "Daily"
-        local prog = GetTimedActivityProgress(i)
-        local maxProg = GetTimedActivityMaxProgress(i)
-        local remSecs = GetTimedActivityTimeRemainingSeconds(i)
-        local _, rQty = GetTimedActivityRewardInfo(i, 1)
-        local rewardQty = tonumber(rQty) or 0
-        if name ~= "" then
-            table.insert(endeavors.tasks, {
-                id = aId,
-                name = name,
-                description = desc,
-                kind = typeLabel,
-                progress = tonumber(prog) or 0,
-                maxProgress = tonumber(maxProg) or 1,
-                timeRemaining = tonumber(remSecs) or 0,
-                rewardAmount = rewardQty,
-            })
+        local wDone, wLim = limitFn(TIMED_ACTIVITY_TYPE_WEEKLY)
+        endeavors.weeklyDone = tonumber(wDone) or 0
+        endeavors.weeklyLimit = tonumber(wLim) or 0
+    end
+
+    if type(GetNumTimedActivities) == "function" then
+        local numAct = GetNumTimedActivities()
+        for i = 1, numAct do
+            local aId = (type(GetTimedActivityId) == "function" and GetTimedActivityId(i)) or i
+            local name = (type(GetTimedActivityName) == "function" and zo_strformat("<<1>>", GetTimedActivityName(i))) or ""
+            local desc = (type(GetTimedActivityDescription) == "function" and zo_strformat("<<1>>", GetTimedActivityDescription(i))) or ""
+            local aType = (type(GetTimedActivityType) == "function" and GetTimedActivityType(i)) or 0
+            local typeLabel = (aType == TIMED_ACTIVITY_TYPE_WEEKLY) and "Weekly" or "Daily"
+            local prog = (type(GetTimedActivityProgress) == "function" and GetTimedActivityProgress(i)) or 0
+            local maxProg = (type(GetTimedActivityMaxProgress) == "function" and GetTimedActivityMaxProgress(i)) or 1
+            local remSecs = (type(GetTimedActivityTimeRemainingSeconds) == "function" and GetTimedActivityTimeRemainingSeconds(i)) or 0
+            local rewardQty = 0
+            if type(GetTimedActivityRewardInfo) == "function" then
+                local _, rQty = GetTimedActivityRewardInfo(i, 1)
+                rewardQty = tonumber(rQty) or 0
+            end
+            if name ~= "" then
+                table.insert(endeavors.tasks, {
+                    id = aId,
+                    name = name,
+                    description = desc,
+                    kind = typeLabel,
+                    progress = tonumber(prog) or 0,
+                    maxProgress = tonumber(maxProg) or 1,
+                    timeRemaining = tonumber(remSecs) or 0,
+                    rewardAmount = rewardQty,
+                })
+            end
         end
     end
 
@@ -2241,36 +2254,40 @@ function AC:CatalogLiveActivities()
         end
     end
 
-    dailyLogin.month = GetCurrentDailyLoginMonth()
-    dailyLogin.totalDays = GetNumRewardsInCurrentDailyLoginMonth()
-    dailyLogin.claimedCount = GetDailyLoginNumRewardsClaimedInMonth()
-    dailyLogin.claimableDay = GetDailyLoginClaimableRewardIndex()
-    for day = 1, dailyLogin.totalDays do
-        local rId, qty, isMilestone = GetDailyLoginRewardInfoForCurrentMonth(day)
-        local claimed = IsDailyLoginRewardInCurrentMonthClaimed(day) == true
-        local rName = "Day " .. tostring(day) .. " Reward"
-        if rId then
-            local info = REWARDS_MANAGER:GetInfoForDailyLoginReward(rId, qty)
-            if info then
-                rName = zo_strformat("<<1>>", info.formattedName or info.name or rName)
+    if type(GetNumRewardsInCurrentDailyLoginMonth) == "function" and type(GetDailyLoginRewardInfoForCurrentMonth) == "function" then
+        dailyLogin.month = (type(GetCurrentDailyLoginMonth) == "function" and GetCurrentDailyLoginMonth()) or 0
+        dailyLogin.totalDays = GetNumRewardsInCurrentDailyLoginMonth()
+        dailyLogin.claimedCount = (type(GetDailyLoginNumRewardsClaimedInMonth) == "function" and GetDailyLoginNumRewardsClaimedInMonth()) or 0
+        dailyLogin.claimableDay = (type(GetDailyLoginClaimableRewardIndex) == "function" and GetDailyLoginClaimableRewardIndex()) or 0
+        for day = 1, dailyLogin.totalDays do
+            local rId, qty, isMilestone = GetDailyLoginRewardInfoForCurrentMonth(day)
+            local claimed = type(IsDailyLoginRewardInCurrentMonthClaimed) == "function" and IsDailyLoginRewardInCurrentMonthClaimed(day) == true
+            local rName = "Day " .. tostring(day) .. " Reward"
+            if rId then
+                local info = REWARDS_MANAGER:GetInfoForDailyLoginReward(rId, qty)
+                if info then
+                    rName = zo_strformat("<<1>>", info.formattedName or info.name or rName)
+                end
             end
+            table.insert(dailyLogin.rewards, {
+                day = day,
+                name = rName,
+                quantity = tonumber(qty) or 1,
+                claimed = claimed,
+                isMilestone = isMilestone == true,
+            })
         end
-        table.insert(dailyLogin.rewards, {
-            day = day,
-            name = rName,
-            quantity = tonumber(qty) or 1,
-            claimed = claimed,
-            isMilestone = isMilestone == true,
-        })
     end
 
     archive.archivalFortunes = GetCurrencyAmount(CURT_ARCHIVAL_FORTUNES, CURRENCY_LOCATION_ACCOUNT)
-    archive.inArchive = IsInstanceEndlessDungeon() == true
-    archive.score = tonumber(GetEndlessDungeonScore()) or 0
-    archive.arc = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_ARC)) or 0
-    archive.cycle = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_CYCLE)) or 0
-    archive.stage = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_STAGE)) or 0
-    archive.attemptsRemaining = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_WIPES_REMAINING)) or 0
+    archive.inArchive = type(IsInstanceEndlessDungeon) == "function" and IsInstanceEndlessDungeon() == true or false
+    archive.score = (type(GetEndlessDungeonScore) == "function" and tonumber(GetEndlessDungeonScore())) or 0
+    if type(GetEndlessDungeonCounterValue) == "function" then
+        archive.arc = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_ARC)) or 0
+        archive.cycle = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_CYCLE)) or 0
+        archive.stage = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_STAGE)) or 0
+        archive.attemptsRemaining = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_WIPES_REMAINING)) or 0
+    end
 
     self.savedVars.activities = {
         scannedAt = GetTimeStamp(),
