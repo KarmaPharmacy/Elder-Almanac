@@ -200,6 +200,7 @@ namespace AccountCataloger.Tests
             Assert.Contains("GetNumZones()", lua);
             Assert.Contains("GetZoneId(", lua);
             Assert.Contains("if recovered > 0 or loreAcquired > 0 or hasLead then", lua);
+            Assert.DoesNotContain("GetNumCadwellZonePOIs", lua);
             Assert.DoesNotContain("pcall(", lua);
         }
     }

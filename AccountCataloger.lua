@@ -749,8 +749,7 @@ local function ScanCadwellAlmanac()
         for zi = 1, numZones do
             local zName = zo_strformat("<<1>>", GetCadwellZoneInfo(progLvl, zi))
             local done, total = 0, 0
-            local numPOIs = GetNumCadwellZonePOIs(progLvl, zi)
-            for pi = 1, numPOIs do
+            for pi = 1, 30 do
                 local poiName, _, _, _, _, completed = GetCadwellZonePOIInfo(progLvl, zi, pi)
                 if not poiName or poiName == "" then break end
                 total = total + 1
@@ -1950,7 +1949,7 @@ function AC:CatalogPlacedFurnishings()
     if not self.savedVars.houseLimits then self.savedVars.houseLimits = {} end
 
     local houseCollectibleId = GetCollectibleIdForHouse(houseId)
-    if not houseCollectibleId or houseCollectibleId == 0 then
+    if (not houseCollectibleId or houseCollectibleId == 0) and type(HOUSING_EDITOR_STATE.GetHouseCollectibleId) == "function" then
         houseCollectibleId = HOUSING_EDITOR_STATE:GetHouseCollectibleId() or 0
     end
     local houseName = ""
@@ -2082,11 +2081,18 @@ function AC:CatalogScribing()
             local name = abData:GetFormattedName()
             local unlocked = abData:IsUnlocked() == true
             local skillLineName = ""
-            local sl = abData:GetSkillLineData()
-            if sl then
-                skillLineName = zo_strformat("<<1>>", sl:GetName())
+            if type(abData.GetSkillLineData) == "function" then
+                local sl = abData:GetSkillLineData()
+                if sl then
+                    skillLineName = zo_strformat("<<1>>", sl:GetName())
+                end
+            elseif type(abData.GetSkillType) == "function" then
+                local skillType = abData:GetSkillType()
+                if skillType and skillType > 0 then
+                    skillLineName = zo_strformat("<<1>>", GetString("SI_SKILLTYPE", skillType))
+                end
             end
-            local hint = zo_strformat("<<1>>", abData:GetAcquireHint())
+            local hint = (type(abData.GetAcquireHint) == "function") and zo_strformat("<<1>>", abData:GetAcquireHint()) or ""
             if name ~= "" then
                 table.insert(grimoires, {
                     id = id,
@@ -2108,8 +2114,8 @@ function AC:CatalogScribing()
             local slotName = (slotId > 0) and zo_strformat("<<1>>", GetString("SI_SCRIBINGSLOT", slotId)) or "Script"
             if slotName == "" then slotName = "Script" end
             local unlocked = sData:IsUnlocked() == true
-            local desc = zo_strformat("<<1>>", sData:GetGeneralDescription())
-            local hint = zo_strformat("<<1>>", sData:GetAcquireHint())
+            local desc = (type(sData.GetGeneralDescription) == "function") and zo_strformat("<<1>>", sData:GetGeneralDescription()) or ""
+            local hint = (type(sData.GetAcquireHint) == "function") and zo_strformat("<<1>>", sData:GetAcquireHint()) or ""
             if name ~= "" then
                 table.insert(scripts, {
                     id = sId,
@@ -2259,8 +2265,8 @@ function AC:CatalogLiveActivities()
     end
 
     archive.archivalFortunes = GetCurrencyAmount(CURT_ARCHIVAL_FORTUNES, CURRENCY_LOCATION_ACCOUNT)
-    archive.inArchive = ENDLESS_DUNGEON_MANAGER:IsPlayerInEndlessDungeon() == true
-    archive.score = tonumber(ENDLESS_DUNGEON_MANAGER:GetScore()) or 0
+    archive.inArchive = IsInstanceEndlessDungeon() == true
+    archive.score = tonumber(GetEndlessDungeonScore()) or 0
     archive.arc = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_ARC)) or 0
     archive.cycle = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_CYCLE)) or 0
     archive.stage = tonumber(GetEndlessDungeonCounterValue(ENDLESS_DUNGEON_COUNTER_TYPE_STAGE)) or 0
