@@ -52,4 +52,4 @@ Requires the .NET SDK (builds `net48` WPF & xUnit tests using `Microsoft.NETFram
 pwsh -File AccountCataloger/build_release.ps1
 ```
 
-Outputs `AccountCataloger\Client\ElderAlmanac.exe` and `AccountCataloger\dist\AccountCataloger-2.2.1.zip`.
+Outputs `AccountCataloger\Client\ElderAlmanac.exe` and `AccountCataloger\dist\AccountCataloger-2.2.2.zip`.

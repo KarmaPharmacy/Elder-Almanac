@@ -16,7 +16,7 @@
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <AssemblyTitle>Elder Almanac</AssemblyTitle>
     <Product>Elder Almanac — ESO Accomplishments Ledger</Product>
-    <Version>2.2.1</Version>
+    <Version>2.2.2</Version>
     <ApplicationIcon>Assets\ElderAlmanac.ico</ApplicationIcon>
   </PropertyGroup>
 

@@ -2,6 +2,18 @@
 
 All notable changes to **Elder Almanac (`AccountCataloger`)** are documented in this file.
 
+## [2.2.2] - 2026-12-18
+
+### Fixed
+- **Live ESO API Compatibility (`AccountCataloger.lua`):**
+  - Removed non-existent `GetNumCadwellZonePOIs` call in `ScanCadwellAlmanac()` and restored the bounded 30-POI loop breaking on empty entries.
+  - Replaced missing `GetMaxTradingHouseListings()` calls in `CatalogGuildKiosks()` and `ScanActiveTradingHouseListings()` with a safe function guard defaulting to `30`.
+  - Updated `CatalogLiveActivities()` to resolve `GetTimedActivityTypeLimitInfo` from the global API before checking `TIMED_ACTIVITIES_MANAGER`, guarded `GetNumTimedActivities` & per-activity getters, guarded retired Daily Login functions (`GetNumRewardsInCurrentDailyLoginMonth`, `GetDailyLoginRewardInfoForCurrentMonth`, etc.), and switched Infinite Archive tracking to global `IsInstanceEndlessDungeon()` and `GetEndlessDungeonScore()`.
+  - Guarded optional Scribing (`ZO_CraftedAbilityData.GetSkillLineData` with `GetSkillType` fallback, `GetAcquireHint`, `GetGeneralDescription`), Tamriel Tome reward resolvers, and Housing (`HOUSING_EDITOR_STATE.GetHouseCollectibleId`, `GetPlacedHousingFurnitureDisplayQuality`) lookups via `type(...) == "function"`.
+- **Verification:** Added static regression guards in `AddonLuaAndReleaseAuditTests` preventing reintroduction of `GetNumCadwellZonePOIs` and unguarded `GetMaxTradingHouseListings()`.
+
+---
+
 ## [2.2.1] - 2026-12-16
 
 ### Added

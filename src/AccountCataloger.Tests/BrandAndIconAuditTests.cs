@@ -51,8 +51,8 @@ namespace AccountCataloger.Tests
             string root = FindAddonRoot();
             string manifest = File.ReadAllText(Path.Combine(root, "AccountCataloger.txt"));
             Assert.Contains("## Title: Elder Almanac", manifest);
-            Assert.Contains("## Version: 2.2.1", manifest);
-            Assert.Contains("## AddOnVersion: 221", manifest);
+            Assert.Contains("## Version: 2.2.2", manifest);
+            Assert.Contains("## AddOnVersion: 222", manifest);
             Assert.Contains("## SavedVariables: AccountCatalogerVars", manifest);
 
             string csproj = File.ReadAllText(Path.Combine(root, "src", "AccountCatalogerClient", "AccountCatalogerClient.csproj"));
